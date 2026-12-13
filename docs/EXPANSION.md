@@ -191,6 +191,17 @@ generation prompt, wait for generation, then set the output schema to the JSON
 Schema below, marked **Custom**. Pin the model on the step named in each section.
 Copy the `gr_…` id into `.env`.
 
+**How the client invokes a graph.** Capsule sends `POST /v1/responses` with the
+`gr_…` id as `model`, the stage input as JSON text in `instructions`, and no
+separate `input`. This is the console graph's own invocation shape, observed
+live in the ALLOW and BLOCK runs; it is not a published API contract in the SERV
+docs checked on 2026-12-13 (the Responses page describes model ids from the
+catalog and requires `input`). The graph's output schema and model pin live in
+the console graph; Capsule still validates every returned object at its own
+boundary and fails the stage closed on a miss. HALT's 402 traces are kept
+verbatim for the same reason: the estimate is an observed error, not a
+documented price.
+
 > A regenerated graph gets a new id and the old id returns 404. Do not regenerate
 > after recording the demo. If you must, update `.env` and re-record.
 
@@ -290,9 +301,11 @@ price.
 ### 5.2 G2 — offer gate
 
 **Env:** `SERV_GRAPH_OFFER`
-**Model:** Jev, the platform's decision model. Decision steps always run on Jev,
-whichever model is pinned. This is the right fit: a binary semantic judgment with
-a named rule.
+**Model:** Jev, selected as the offer graph's decision step in the console. Jev
+does not appear in the public SERV model catalog (checked 2026-12-13), so this
+is a console-observed choice, not a published model contract; the direct
+fallback uses GPT-6-Luna. The fit is the job: a binary semantic judgment with a
+named rule.
 
 **Generation prompt:**
 
@@ -471,7 +484,7 @@ first missing field in one sentence.
       "properties": {
         "http_status": { "type": "integer" },
         "content_type": { "type": "string" },
-        "body": {}
+        "body": { "type": "string" }
       }
     }
   }
@@ -912,7 +925,7 @@ merchant, where its recorded evidence already is.
 | --- | --- | --- | --- |
 | ALLOW | `agent402.tools` `/api/crypto-price?coins=ETH&currency=usd` | $0.001 | Its 402 states a checked live price in any quote currency |
 | BLOCK | Capsule's own `/v1/snapshot` | $0.02, never paid | Spot data; the task wants 30-day realized volatility |
-| HALT | `agent402.tools` `/api/price-coingecko?ids=capsule-no-such-coin` | $0.001 | Its 402 promises a price per coin id; the id does not exist |
+| HALT | `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` | $0.001 | Its 402 promises the gap to a second source in USD; the paid 200 returns the price but no gap for MKR |
 
 `EXPANSION_MERCHANTS=own|catalog` overrides the choice for all three.
 
@@ -920,14 +933,20 @@ merchant, where its recorded evidence already is.
 both agent402 offers answer 402 at $0.001 USDC on Base (each lists 16 accepts;
 the parser selects the Base one), and the code gate allows them.
 
-**Not verified:** what `price-coingecko` returns for an unknown coin id. Its
-402 does not say. If it answers 200 with no price after charging, HALT runs as
-designed; if it answers 4xx, the run fails its payment check and nothing is
-charged. The first paid call is the test. The delivery graph may also judge the
-body `partial` rather than `not_delivered`; the scenario's posture is cautious,
-and a `partial` halts under it, but the scenario's recorded expectation is
-`not_delivered`, so a `partial` verdict would fail that one assertion and the
-evidence would say so.
+**What the paid HALT call returned (2026-12-13, `0x675961c2…ad785`):** HTTP
+200, `price: 979.66`, `divergencePct: null`, `agreement: null`. The merchant
+charged $0.001 and its second source does not cover MKR. The delivery gate
+called it `not_delivered`, the halt rule is `delivery_missing_field`, and the
+manifest passes 21/21. That is the honest partial delivery: the price arrived,
+the promised gap did not.
+
+**Graph calls in the passing HALT run.** All three were attempted against the
+real `gr_` ids and returned HTTP 402, because SERV reserves up to $1.11 per
+graph run and the balance at the time was $1.08. Each trace has
+`fallback: true`, its graph id, its request id, and the 402. The runner accepts
+a 402 fallback (`graphBillingFallback`) and fails on any other fallback. ALLOW
+(3/3) and BLOCK (2/2) ran their graphs live. The lifecycle page and the HALT
+manifest state this; no fallback is presented as a graph run.
 
 **Three defects found and fixed while preparing this, each with a test:**
 1. `resourceMatches` compared the full URL including the query, but live

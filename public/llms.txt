@@ -1,0 +1,28 @@
+# Capsule
+
+> A spending record for AI agents. Every purchase, refusal and post-payment halt is written to a hash-chained, signed log that a third party can verify. In the Expansion Round, three SERV graphs (intent, offer, delivery) classify meaning and deterministic code decides whether money moves.
+
+Settlement: Base mainnet, USDC. Spending limits: Kite Passport.
+
+## Read the evidence (no account, no key)
+
+- /expansion.json: the three Expansion Round runs (ALLOW, BLOCK, HALT), summarised from their receipts. A graph call that fell back to direct SERV says `fallback: true`.
+- /lifecycle: the same runs, plus a free offer gate you can try to fool. No graph is called and no money moves.
+- /proof.json: every attempt, with each payment re-read from the chain.
+- /evidence.json: the refusals checked against the Passport's own ledger.
+- /decision-log.jsonl: the signed log itself.
+
+## Verify a log
+
+- /verify?log=<url of a .jsonl log>: checks the hash chain, reads each payment off the chain, checks the signed head.
+- /examples/block-log.jsonl: an untouched refusal log. Verifies.
+- /examples/tampered-log.jsonl: the same log with one refused price edited. Fails at record 1.
+- /examples/foreign-log.jsonl: a log in another format.
+
+## Agent tool
+
+- `npx -y @oxunify/capsule-mcp`: MCP server with verify, proof and limit-cost tools.
+
+## Scope
+
+Verified means the hash chain is intact and the transfers match. It does not prove a merchant's data is true. A refusal is the owner's signed account, corroborated by the absence of a payment in the Passport ledger.

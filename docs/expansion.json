@@ -5,37 +5,66 @@
       "id": "allow",
       "title": "ALLOW",
       "meaning": "The offer covers the fact, the payment settles, the body delivers.",
-      "status": "failed",
-      "generated_at": "2026-12-13T05:06:31.752Z",
+      "status": "recorded",
+      "generated_at": "2026-12-13T18:38:23.568Z",
       "task": "What is ETH trading at right now?",
       "fact": "ETH spot price",
       "offer": {
-        "resource_url": null,
-        "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
-        "amount_usd": "0.02",
+        "resource_url": "https://agent402.tools/api/crypto-price",
+        "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
+        "amount_usd": "0.001",
         "asset_symbol": "USDC",
         "network": "eip155:8453"
       },
-      "gate": null,
+      "gate": {
+        "decision": "allow",
+        "actor": "code+graph",
+        "code_rule": null,
+        "graph_rule": "offer_covers_fact",
+        "reason": "The offer explicitly promises a live ETH price in USD, matching the ETH spot price subject. It includes the last price, age, and staleness flag, although no precise freshness threshold is stated."
+      },
       "graphs": [
         {
           "stage": "intent",
           "graph_id": "gr_fb4a2269b59cbc5f",
-          "request_id": "388f0734-1cd8-4784-a00b-356e0233a7ad",
-          "fallback": true,
-          "latency_ms": 4181,
-          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+          "request_id": "22c12c5f-7dd0-470f-810c-e7e37e17ba24",
+          "fallback": false,
+          "latency_ms": 4596,
+          "error": null
+        },
+        {
+          "stage": "offer",
+          "graph_id": "gr_7695b467cff90fcd",
+          "request_id": "e01a7de2-2466-4e7b-b0e5-08c5b60deaf1",
+          "fallback": false,
+          "latency_ms": 7032,
+          "error": null
+        },
+        {
+          "stage": "delivery",
+          "graph_id": "gr_b09304bdc81e418a",
+          "request_id": "56bb0e6c-7968-4ebe-9728-3109c401426c",
+          "fallback": false,
+          "latency_ms": 8567,
+          "error": null
         }
       ],
-      "payment": null,
-      "delivery": null,
-      "halted": false,
-      "spent_usd": "0",
-      "checks": {
-        "passed": 6,
-        "total": 17
+      "payment": {
+        "outcome": "paid",
+        "price_usd": "0.001",
+        "tx_hash": "0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b"
       },
-      "failure": "Refused at the payment layer: payment_target_forbidden, host_not_in_executable_catalog.",
+      "delivery": {
+        "verdict": "delivered",
+        "reason": "The first missing or unusable promised field is gap to a second source."
+      },
+      "halted": false,
+      "spent_usd": "0.001",
+      "checks": {
+        "passed": 19,
+        "total": 19
+      },
+      "failure": null,
       "chain": {
         "explorer": "https://basescan.org"
       }
@@ -101,21 +130,70 @@
       "id": "halt",
       "title": "HALT",
       "meaning": "Paid, but the body did not deliver. The run stops after payment.",
-      "status": "not_run",
-      "generated_at": null,
-      "task": null,
-      "fact": null,
-      "offer": null,
-      "gate": null,
-      "graphs": [],
-      "payment": null,
-      "delivery": null,
-      "halted": false,
-      "spent_usd": null,
-      "checks": null,
+      "status": "recorded",
+      "generated_at": "2026-12-13T19:31:26.060Z",
+      "task": "What is MKR's gap to a second source in USD?",
+      "fact": "MKR's gap to a second source in USD",
+      "offer": {
+        "resource_url": "https://agent402.tools/api/crypto-price",
+        "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
+        "amount_usd": "0.001",
+        "asset_symbol": "USDC",
+        "network": "eip155:8453"
+      },
+      "gate": {
+        "decision": "allow",
+        "actor": "code+graph",
+        "code_rule": null,
+        "graph_rule": "offer_covers_fact",
+        "reason": "The description explicitly provides a gap to a second source in USD, and the resource URL names MKR."
+      },
+      "graphs": [
+        {
+          "stage": "intent",
+          "graph_id": "gr_fb4a2269b59cbc5f",
+          "request_id": "88b186b1-635c-48cf-b5bc-cbcfe253741c",
+          "fallback": true,
+          "latency_ms": 3571,
+          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "stage": "offer",
+          "graph_id": "gr_7695b467cff90fcd",
+          "request_id": "11fcaa11-1e68-4338-85fc-686e77b9627e",
+          "fallback": true,
+          "latency_ms": 1880,
+          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "stage": "delivery",
+          "graph_id": "gr_b09304bdc81e418a",
+          "request_id": "4479f765-3fe8-4cc6-8be0-722c881cbacb",
+          "fallback": true,
+          "latency_ms": 3707,
+          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        }
+      ],
+      "payment": {
+        "outcome": "paid",
+        "price_usd": "0.001",
+        "tx_hash": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785"
+      },
+      "delivery": {
+        "verdict": "not_delivered",
+        "reason": "the paid response did not deliver MKR's gap to a second source in USD"
+      },
+      "halted": true,
+      "spent_usd": "0.001",
+      "checks": {
+        "passed": 21,
+        "total": 21
+      },
       "failure": null,
-      "chain": null
+      "chain": {
+        "explorer": "https://basescan.org"
+      }
     }
   ],
-  "recorded": 1
+  "recorded": 3
 }

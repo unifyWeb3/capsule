@@ -40,6 +40,13 @@ export interface GraphClientOptions {
   fetchImpl?: typeof fetch;
   /** Where transport records are appended. The ServClient's own array. */
   calls?: ServCallRecord[];
+  /**
+   * The output-token ceiling each graph call reserves. SERV prices a request
+   * against this ceiling, so leaving it unset makes it reserve the model's
+   * whole maximum output and can 402 a balance that would easily cover the
+   * actual answer. The largest stage output is about 1.5k tokens.
+   */
+  maxOutputTokens?: number;
 }
 
 type Validation<T> =
@@ -167,6 +174,7 @@ export class GraphClient implements GraphRunner {
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly calls: ServCallRecord[] | undefined;
+  private readonly maxOutputTokens: number;
 
   constructor(options: GraphClientOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.SERV_API_KEY ?? "";
@@ -178,6 +186,7 @@ export class GraphClient implements GraphRunner {
     this.timeoutMs = options.timeoutMs ?? 90_000;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.calls = options.calls;
+    this.maxOutputTokens = options.maxOutputTokens ?? 3000;
   }
 
   /** Which stages have a real graph id configured. */
@@ -206,7 +215,13 @@ export class GraphClient implements GraphRunner {
           risk: input.fact.risk,
         },
         offer: {
-          resource_url: input.offer.resource_url,
+          // The URL the buyer is calling, not the one the merchant states. A
+          // merchant may state its resource at path level (`/api/price`) and
+          // sell every query on it, so the subject ("coins=ETH") lives only in
+          // the URL that was called. The code gate has already checked that
+          // the two describe the same resource, and this one is the buyer's
+          // own, not merchant-supplied text.
+          resource_url: input.offer.probed_url || input.offer.resource_url,
           description: input.offer.description ?? "",
           service_name: input.offer.service_name ?? "",
           tags: input.offer.tags,
@@ -440,6 +455,7 @@ export class GraphClient implements GraphRunner {
         body: JSON.stringify({
           model: graphId,
           instructions: JSON.stringify(input),
+          max_output_tokens: this.maxOutputTokens,
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });

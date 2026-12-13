@@ -5,8 +5,8 @@
  *          and the delivery graph confirms the paid body.
  *   BLOCK  an affordable offer that cannot answer the fact is refused by the
  *          offer graph before any signature exists.
- *   HALT   a paid offer that returns no data is caught by the delivery graph,
- *          and the run stops spending.
+ *   HALT   a paid offer whose body answers only part of the fact is caught by
+ *          the delivery graph, and the run stops spending.
  *
  * Nothing here is a mock. The offers are live 402 challenges, the payments are
  * real USDC through the Kite Passport, the graph calls are real, and the proof
@@ -168,7 +168,7 @@ const SCENARIO_DEFS: ScenarioDef[] = [
   },
   {
     id: "halt",
-    label: "HALT — the merchant was paid and returned no data",
+    label: "HALT — the merchant was paid and returned only part of the answer",
     task: "Give me a cautious read of what ETH is trading at right now.",
     fact: "ETH spot price",
     default: "catalog",
@@ -180,14 +180,14 @@ const SCENARIO_DEFS: ScenarioDef[] = [
     },
     catalog: {
       service: "Agent402 Tools",
-      url: "https://agent402.tools/api/price-coingecko?ids=capsule-no-such-coin",
+      url: "https://agent402.tools/api/crypto-price?coins=MKR&currency=usd",
       price_usd: "0.001",
       summary:
-        "Checked live spot price for up to 25 coins by coin id, one row per id in the order asked: price, last-updated time, age, staleness and agreement.",
+        "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source with an agree, drift or diverge word, and the 24h move.",
       note:
-        "A catalog merchant asked for a coin id that does not exist. Its 402 does not say what it returns for an unknown id, so whether it charges and answers without a price is unverified until the first paid call; if it refuses with a 4xx the run fails its payment check and nothing is charged.",
-      task: "Give me a cautious read of what the coin with id capsule-no-such-coin is trading at right now.",
-      fact: "spot price of the coin capsule-no-such-coin",
+        "The same price merchant as ALLOW, asked for MKR. Its 402 promises the gap to a second source in USD. It charged $0.001 in the probe and answered 200 with MKR's price, but `divergencePct` and `agreement` were null: the second source does not cover MKR, so the promised gap is missing. The delivery graph refuses the body after the money has moved; the offer gate never sees the missing field. Earlier attempts with a made-up ticker and with ETH+XNO were blocked before payment because the offer could not establish availability, and an attempt that asked for 'agreement' made the intent shard demand the second-source quote itself. This one asks for the gap the description names, and nothing more.",
+      task: "What is MKR's gap to a second source in USD?",
+      fact: "MKR's gap to a second source in USD",
     },
   },
 ];
@@ -455,9 +455,18 @@ async function preflight(
     );
   }
 
+  // The allowance's own per-call limit is its whole period. The gate enforces
+  // a tighter cap, and it is set here, on the one Kpass instance that both this
+  // runner and the agent read their session from, so there is a single answer
+  // to "what is the cap" and the manifest cannot claim a limit the gate lacks.
+  const runnerCap = (process.env.EXPANSION_PER_TX_CAP ?? "0.05").trim();
+  if (!/^\d+(\.\d{1,6})?$/.test(runnerCap)) {
+    throw new Error(`EXPANSION_PER_TX_CAP must be a dollar amount such as 0.05, not "${runnerCap}"`);
+  }
   const kpass = new Kpass({
     cwd: REPO_ROOT,
     sessionId: process.env.KPASS_SESSION_ID ?? null,
+    allowancePerTxCap: runnerCap,
   });
   let session: SessionSnapshot | null;
   try {
@@ -475,25 +484,6 @@ async function preflight(
         `allowance pays without a passkey. The selected scenarios spend ${usdText(need)}.`,
     );
   }
-  // The allowance's cap per call is its whole period, which is far looser than
-  // a purchase of a tenth of a cent deserves. The gate enforces a tighter cap
-  // of the runner's own, and the manifest says whose cap it is.
-  if (session.kind === "allowance") {
-    const runnerCap = (process.env.EXPANSION_PER_TX_CAP ?? "0.05").trim();
-    if (!/^\d+(\.\d{1,6})?$/.test(runnerCap)) {
-      throw new Error(`EXPANSION_PER_TX_CAP must be a dollar amount such as 0.05, not "${runnerCap}"`);
-    }
-    const passport = Number(session.max_amount_per_tx);
-    session.max_amount_per_tx =
-      Number.isFinite(passport) && passport > 0 && passport < Number(runnerCap)
-        ? session.max_amount_per_tx
-        : runnerCap;
-    session.cap_source =
-      session.max_amount_per_tx === runnerCap ? "runner" : "passport";
-  } else {
-    session.cap_source = "passport";
-  }
-
   if (forSpend) {
     const perTx = Number(session.max_amount_per_tx);
     const total = Number(session.max_total_amount);
@@ -602,14 +592,7 @@ async function refreshSession(ctx: RunContext): Promise<void> {
   const current = (await ctx.kpass.currentSession().catch(() => null)) as
     | SessionSnapshot
     | null;
-  if (current) {
-    // The picker returns the allowance's own cap; the runner's tighter cap, set
-    // in preflight, must survive a refresh.
-    const keepCap = ctx.session.cap_source === "runner";
-    const cap = ctx.session.max_amount_per_tx;
-    ctx.session = { ...current, cap_source: keepCap ? "runner" : "passport" };
-    if (keepCap) ctx.session.max_amount_per_tx = cap;
-  }
+  if (current) ctx.session = current;
 }
 
 /**
@@ -1221,7 +1204,7 @@ async function runCheck(ctx: RunContext): Promise<Checks> {
     );
     if (intent.trace.fallback && ctx.require_real_graphs) {
       checks.add(
-        `${scenario.id}: the intent graph 402 used the documented fallback`,
+        `${scenario.id}: the intent graph 402 used the accepted fallback`,
         graphBillingFallback(intent.trace),
         intent.trace.error ?? "fallback",
       );
@@ -1252,7 +1235,7 @@ async function runCheck(ctx: RunContext): Promise<Checks> {
     );
     if (offer.trace.fallback && ctx.require_real_graphs) {
       checks.add(
-        `${scenario.id}: the offer graph 402 used the documented fallback`,
+        `${scenario.id}: the offer graph 402 used the accepted fallback`,
         graphBillingFallback(offer.trace),
         offer.trace.error ?? "fallback",
       );

@@ -281,9 +281,9 @@ This section supersedes the Edition 02 deadline and criteria for the current sub
 
 | Criterion (verbatim) | Weight | Our mechanism | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| Graph Sharding runs the main operations; bonus for more than one graph | not published | Three graphs at three lifecycle moments: `intent` (GPT-6-Luna), `offer` gate (Jev decision step), `delivery` (Claude Sonnet 5.5) | `src/graphs.ts`; graph ids in `.env`; `graphs.traces` in each scenario manifest | **intent + offer graphs ran live (scenario B, 2026-12-13, `fallback: false`, request ids in `docs/runs/expansion/block/manifest.json`); delivery graph not yet run live** |
-| Workflow split: code where possible, right model per step | not published | Graphs classify meaning only; the 402 probe/parse, money rules, signing, hashing and halt are code. Each graph sees only its stage's fields | `src/offer.ts`, `src/delivery.ts`, `src/agent.ts`; `test/graphs.test.ts`, `test/lifecycle.test.ts` (141/141 pass) | **implemented; tests pass** |
-| X post explains Graph Sharding and shows the console and graph submission | not published | Draft thread: console canvas, the three graph ids, the three receipts (ALLOW / BLOCK / HALT) | `docs/SUBMISSION.md` (needs the Expansion Round thread) | **not posted** |
+| Graph Sharding runs the main operations; bonus for more than one graph | not published | Three graphs at three lifecycle moments: `intent` (GPT-6-Luna), `offer` gate (Jev decision step), `delivery` (Claude Sonnet 5.5) | `src/graphs.ts`; graph ids in `.env`; `graphs.traces` in each scenario manifest | **ALLOW 3/3 and BLOCK 2/2 ran live (`fallback: false`, request ids in the manifests). HALT attempted all three against the real ids; all three returned HTTP 402 ($1.11 reservation vs $1.08 balance) and fell back with `fallback: true` and the 402 kept in the trace** |
+| Workflow split: code where possible, right model per step | not published | Graphs classify meaning only; the 402 probe/parse, money rules, signing, hashing and halt are code. Each graph sees only its stage's fields | `src/offer.ts`, `src/delivery.ts`, `src/agent.ts`; `test/graphs.test.ts`, `test/lifecycle.test.ts` (**208/208 pass**) | **implemented; tests pass** |
+| X post explains Graph Sharding and shows the console and graph submission | not published | Thread: console canvas, the three graph ids, the three receipts (ALLOW / BLOCK / HALT), the honest 402 fallback | `docs/SUBMISSION.md` | **drafted; needs console screenshots and posting** |
 
 ### Expansion Round open questions
 

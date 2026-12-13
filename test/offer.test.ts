@@ -242,3 +242,22 @@ test("offer: a different origin or path is a different resource, whatever the qu
   assert.equal(resourceMatches(called, "not a url"), false);
   assert.equal(resourceMatches("also not a url", "https://agent402.tools/api/crypto-price"), false);
 });
+
+test("probe: a transient network failure is retried, not reported as an unreadable offer", async () => {
+  const document = paymentRequired({ url: URL });
+  const header = Buffer.from(JSON.stringify(document), "utf8").toString("base64");
+  let calls = 0;
+  const fetchImpl = (async () => {
+    calls += 1;
+    if (calls === 1) throw new TypeError("fetch failed");
+    return new Response("", {
+      status: 402,
+      headers: { "payment-required": header },
+    });
+  }) as typeof fetch;
+  const result = await probeOffer(URL, expectations(), fetchImpl);
+  assert.equal(calls, 2, "the free 402 read was retried once");
+  assert.equal(result.ok, true);
+  assert.equal(result.source, "header");
+  assert.equal(result.terms?.amount_atomic, "20000");
+});

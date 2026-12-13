@@ -129,6 +129,12 @@ export class Agent {
     // Start from the session the user actually signed, so the budget the
     // model is told is the real one and not a guess.
     const current = await this.kpass.currentSession();
+    // The transactions that exist before this run, so that its own payments can
+    // be told apart from an earlier purchase of the same URL at the same price.
+    const baseline = await this.kpass
+      .payments()
+      .then((earlier) => new Set(earlier.map((payment) => payment.txHash)))
+      .catch(() => null);
     // One seed per run, so the settlement-matching code below can never
     // pick up an older payment for the same merchant.
     const runId = randomUUID();
@@ -143,6 +149,7 @@ export class Agent {
       max_amount_per_tx: current?.max_amount_per_tx ?? null,
       max_total_amount: current?.max_total_amount ?? null,
       spent_total: current?.spent_total ?? null,
+      kind: current?.kind,
     };
 
     const graphs = this.options.graphs ?? null;
@@ -578,7 +585,7 @@ export class Agent {
           });
         }
 
-        session = mergeSession(session, result);
+        session = mergeSession(session, result, Number(priceUsd));
         if (pinned || halted) break;
         continue;
       }
@@ -650,7 +657,7 @@ export class Agent {
       await this.options.log.append({ kind: "note", message: message.slice(0, 400) });
       console.error(`warning: ${message}`);
     }
-    const payments = await this.kpass.payments();
+    const payments = paymentsOfThisRun(await this.kpass.payments(), baseline);
     const stepClaims = new Set<string>();
     for (const step of steps) {
       if (step.outcome !== "paid" || step.tx_hash) continue;
@@ -1001,7 +1008,24 @@ export function summarise(data: unknown, limit = 700): string {
  * entries that agree on URL and amount) are refused rather than guessed —
  * the tx hash stays null and the run says so.
  */
-function findSettlement(
+/**
+ * The payments that belong to this run.
+ *
+ * The activity log is the account's, not the run's, so a URL bought twice has
+ * two matching entries and the matcher below, which refuses to guess, would
+ * match neither. The transactions that existed before the run started are
+ * known, so the run's own payments are the ones that were not. When the
+ * baseline could not be read there is no scoping, and the strict uniqueness
+ * rule alone applies, which fails closed.
+ */
+export function paymentsOfThisRun<T extends { txHash: string }>(
+  payments: T[],
+  baseline: Set<string> | null,
+): T[] {
+  return baseline ? payments.filter((payment) => !baseline.has(payment.txHash)) : payments;
+}
+
+export function findSettlement(
   url: string,
   priceUsd: string,
   payments: Array<{ url: string; txHash: string; amountRaw: string }>,
@@ -1029,16 +1053,30 @@ function findSettlement(
   return matches[0]!.txHash;
 }
 
-function mergeSession(
-  session: {
+export function mergeSession<
+  S extends {
     session_id: string | null;
     max_amount_per_tx: string | null;
     max_total_amount: string | null;
     spent_total: string | null;
+    kind?: "session" | "allowance";
   },
-  result: KpassResult,
-) {
+>(session: S, result: KpassResult, paidUsd = 0): S {
+  if (session.kind === "allowance") {
+    // The allowance renews, and the reply's `usage.spent_total` is its
+    // lifetime total, which has nothing to do with this week's cap. Keep the
+    // caps the gate was given and account this period's spend ourselves: what
+    // was spent before, plus what this call paid.
+    const before = Number(session.spent_total ?? 0);
+    const paid = result.ok && Number.isFinite(paidUsd) ? paidUsd : 0;
+    return {
+      ...session,
+      session_id: result.ok ? result.session_id ?? session.session_id : session.session_id,
+      spent_total: (before + paid).toFixed(6),
+    };
+  }
   return {
+    ...session,
     session_id: result.ok ? result.session_id ?? session.session_id : session.session_id,
     max_amount_per_tx:
       result.delegation?.payment_policy?.max_amount_per_tx ?? session.max_amount_per_tx,

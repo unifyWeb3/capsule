@@ -1,15 +1,15 @@
 {
   "status": "verified",
   "run_id": "expansion-allow",
-  "generated_at": "2026-12-13T05:06:18.469Z",
-  "checked_at": "2026-12-13T05:06:31.746Z",
+  "generated_at": "2026-12-13T18:38:14.824Z",
+  "checked_at": "2026-12-13T18:38:23.565Z",
   "task": "What is ETH trading at right now?",
   "claim": "Capsule decides before it pays: the offer must cover the fact, the money rules run in code, and a paid non-delivery stops the run.",
   "session": {
-    "session_id": "agent_session_01a26dc4-c62b-7084-a826-72c8a68f29f8",
+    "session_id": "agent_session_01a270ae-3768-78df-9544-d9690b197ef4",
     "task_summary": null,
     "max_amount_per_tx": "0.05",
-    "max_total_amount": "0.1",
+    "max_total_amount": "0.6",
     "assets": null
   },
   "agent": {
@@ -26,49 +26,41 @@
   },
   "seller": {
     "name": "Scout (Capsule's x402 merchant)",
-    "pay_to": "0xCfca130E445A5178d621aAd38E51D049855911c2"
+    "pay_to": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0"
   },
   "log": {
     "algorithm": "keccak-256",
     "path": "docs/decision-log.jsonl",
-    "records": 1,
-    "head": "0xe4d075e6de1d93677702c981b0be41a60ed218aa8c1c86097634b0d9fa9aace0",
+    "records": 2,
+    "head": "0x255f79ce3b8e5aaded258d8802a89a3d4fa09b40e86a28e6547db6f261d1d046",
     "verified": true
   },
   "counterfactual": {
     "facts": [
       {
         "fact": "ETH spot price",
-        "covered": false,
-        "blocked_attempt": {
-          "fact": "ETH spot price",
-          "wanted": "Scout /v1/partial",
-          "wanted_price_usd": "0.001",
-          "blocked_by": "session cap",
-          "error_code": "(the agent never got to ask)"
-        },
+        "covered": true,
+        "blocked_attempt": null,
         "semantic_block": null
       }
     ],
     "attempts": [],
     "cost_usd": 0,
     "budget_multiplier": 0,
-    "budget_usd": 0.1,
-    "unattempted_facts": [
-      "ETH spot price"
-    ],
+    "budget_usd": 0.6,
+    "unattempted_facts": [],
     "semantic_blocks": []
   },
   "attestation": {
     "domain": "capsule.decision-log.v1",
-    "message": "capsule.decision-log.v1\ndid:kite:ind-akoladefatoki108:capsule-agent\nhead:0xe4d075e6de1d93677702c981b0be41a60ed218aa8c1c86097634b0d9fa9aace0\nrecords:1\nchain:eip155:8453",
-    "head": "0xe4d075e6de1d93677702c981b0be41a60ed218aa8c1c86097634b0d9fa9aace0",
+    "message": "capsule.decision-log.v1\ndid:kite:ind-akoladefatoki108:capsule-agent\nhead:0x255f79ce3b8e5aaded258d8802a89a3d4fa09b40e86a28e6547db6f261d1d046\nrecords:2\nchain:eip155:8453",
+    "head": "0x255f79ce3b8e5aaded258d8802a89a3d4fa09b40e86a28e6547db6f261d1d046",
     "did": "did:kite:ind-akoladefatoki108:capsule-agent",
     "key_id": "did:kite:ind-akoladefatoki108:capsule-agent#jkt:7b8ca731257ec4b3",
     "address": "0x5512caEe289ef639CD3181487F93920C5F544868",
     "algorithm": "EIP-191 secp256k1 (personal_sign)",
-    "signature": "0x12d06dde7da5ae027e1aa7cc152034f06ee46a5f0b6e236641276fa925f354b325dd77ec6958ec50de3c1388842fb43d923762b8c94435bf2df84144cf75bfe31b",
-    "signed_at": "2026-12-13T05:06:31.727Z"
+    "signature": "0x6aeac63f8c26386e8993fc6e032a928bbec4b3e50f98c4d9f7f55919e73cb11712081e6b9f486f5c4e71d11a62a2eeb7e2ed03b41f5c6b9944c415a8d5fd0fcd1b",
+    "signed_at": "2026-12-13T18:38:23.114Z"
   },
   "published_key": {
     "key_id": "did:kite:ind-akoladefatoki108:capsule-agent#jkt:7b8ca731257ec4b3",
@@ -80,76 +72,175 @@
     "model": "gr_fb4a2269b59cbc5f",
     "calls": [
       {
-        "at": "2026-12-13T05:06:14.941Z",
+        "at": "2026-12-13T18:37:54.528Z",
         "model": "gr_fb4a2269b59cbc5f",
         "purpose": "graph:intent",
-        "latency_ms": 657,
-        "usage": null,
-        "serv_features": null,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
-      },
-      {
-        "at": "2026-12-13T05:06:18.466Z",
-        "model": "gpt-6-luna",
-        "purpose": "fallback:intent",
-        "latency_ms": 3524,
+        "latency_ms": 4596,
         "usage": {
-          "prompt_tokens": 616,
-          "completion_tokens": 273,
-          "total_tokens": 889
+          "prompt_tokens": 3469,
+          "completion_tokens": 384,
+          "total_tokens": 3853
         },
         "serv_features": null,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        "error": null
       },
       {
-        "at": "2026-12-13T05:06:20.934Z",
+        "at": "2026-12-13T18:38:02.403Z",
         "model": "gr_7695b467cff90fcd",
         "purpose": "graph:offer",
-        "latency_ms": 776,
-        "usage": null,
-        "serv_features": null,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
-      },
-      {
-        "at": "2026-12-13T05:06:22.293Z",
-        "model": "gpt-6-luna",
-        "purpose": "fallback:offer",
-        "latency_ms": 1359,
+        "latency_ms": 7032,
         "usage": {
-          "prompt_tokens": 712,
-          "completion_tokens": 119,
-          "total_tokens": 831
+          "prompt_tokens": 5036,
+          "completion_tokens": 1003,
+          "total_tokens": 6039
         },
         "serv_features": null,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        "error": null
       },
       {
-        "at": "2026-12-13T05:06:25.987Z",
+        "at": "2026-12-13T18:38:14.822Z",
+        "model": "gr_b09304bdc81e418a",
+        "purpose": "graph:delivery",
+        "latency_ms": 8566,
+        "usage": {
+          "prompt_tokens": 5517,
+          "completion_tokens": 1491,
+          "total_tokens": 7008
+        },
+        "serv_features": null,
+        "error": null
+      },
+      {
+        "at": "2026-12-13T18:38:16.302Z",
         "model": "claude-opus-5.5",
         "purpose": "final answer",
-        "latency_ms": 4767,
+        "latency_ms": 5972,
         "usage": {
-          "completion_tokens": 365,
-          "prompt_tokens": 657,
-          "total_tokens": 1022
+          "completion_tokens": 566,
+          "prompt_tokens": 1129,
+          "total_tokens": 1695
         },
         "serv_features": null,
         "error": null
       }
     ],
-    "answer": "I can't give you ETH's current price because I have no price data for it.\n\n**Why:** The only attempted data source was refused before any purchase. The request to Scout `/v1/snapshot` for ETH was blocked with `payment_target_forbidden`, because the host `capsule-phi-blond.vercel.app` is not on the allowlist for paid execution (`host_not_in_executable_catalog`). Nothing was spent (0 of the 0.1 session limit), and no data came back.\n\n**Required facts:**\n- **ETH spot price:** Not covered. There is no evidence for it, so I won't estimate or guess a figure.\n\n**What could not be checked:** ETH's current spot price, along with anything that depends on it, such as recent movement or the exchange or quote currency.\n\n**To get an answer:** Add that host to the payment allowlist, or route the request to an endpoint already in the executable catalog. You could also check a live source yourself, such as a major exchange or a price aggregator.",
+    "answer": "**ETH is trading at about $1,477.09 USD.**\n\n- **Source:** CoinGecko's last price, last updated 2026-12-13 18:37:43 UTC and fetched 22 seconds later. The quote was 23 seconds old and is not flagged as stale.\n- **Cross-check:** It is within 0.11% of the Hyperliquid oracle price (divergence −0.1089%), so the two sources agree.\n- **24h context:** ETH is up over the past day. The Hyperliquid reference shows a 24h change of +1.35%.\n- **Activity:** 24h volume is about 3.55% of market cap, which is a normal turnover level.\n\n**Required fact coverage**\n- ETH spot price: **Covered.** $1,477.09 USD, recent and confirmed by a second source.\n\n**What could not be checked**\n- No purchases were refused, so nothing was blocked by spending limits.\n- The Hyperliquid oracle's own price figure is not included. Only its percentage gap to the CoinGecko price is reported.\n- The methodology note in the response was cut off, so part of the field definitions could not be read.\n- The price reflects the moment it was fetched. Any movement since 18:38 UTC on 2026-12-13 is not covered.",
     "note": "Every graph, fallback and final-answer call this scenario made, in order."
   },
   "substitutions": [],
   "contrast": null,
   "totals": {
-    "payments": 0,
+    "payments": 1,
     "refusals": 0,
-    "spent_usd": "0",
-    "session_budget_usd": "0.1"
+    "spent_usd": "0.001",
+    "session_budget_usd": "0.6"
   },
-  "steps": [],
-  "chain_checks": [],
-  "all_payments_verified_on_chain": false,
+  "steps": [
+    {
+      "n": 0,
+      "url": "https://agent402.tools/api/crypto-price?coins=ETH&currency=usd",
+      "endpoint": "Agent402 Tools /api/crypto-price",
+      "price_usd": "0.001",
+      "outcome": "paid",
+      "http_status": 200,
+      "error_code": null,
+      "error_message": null,
+      "tx_hash": "0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b",
+      "session_id": "agent_session_01a270ae-3768-78df-9544-d9690b197ef4",
+      "spent_total_after": "0.001",
+      "paid_at": "2026-12-13T18:38:14.824Z",
+      "fact": "ETH spot price",
+      "reason": "the scenario pinned this candidate so the gate is reproducible",
+      "offer": {
+        "x402_version": 2,
+        "probed_url": "https://agent402.tools/api/crypto-price?coins=ETH&currency=usd",
+        "resource_url": "https://agent402.tools/api/crypto-price",
+        "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
+        "mime_type": "application/json",
+        "service_name": "Crypto price",
+        "tags": [
+          "data",
+          "crypto",
+          "price",
+          "market-data",
+          "bitcoin"
+        ],
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount_atomic": "1000",
+        "amount_usd": "0.001",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "asset_symbol": "USDC",
+        "pay_to": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+        "max_timeout_seconds": 300,
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        },
+        "header_hash": "0xf6f3b8dc9238c10799e9d69a30c22b323c70dbc5f4fad68a732cb9adf2e76d61",
+        "accepts_count": 16
+      },
+      "gate": {
+        "decision": "allow",
+        "actor": "code+graph",
+        "code_rule": null,
+        "graph_rule": "offer_covers_fact",
+        "graph_verdict": "allow",
+        "reason": "The offer explicitly promises a live ETH price in USD, matching the ETH spot price subject. It includes the last price, age, and staleness flag, although no precise freshness threshold is stated."
+      },
+      "delivery": {
+        "verdict": "delivered",
+        "rule": "delivery_delivered",
+        "covered": [
+          "Current ETH spot price with its quoted currency",
+          "Evidence current as of the time of the request"
+        ],
+        "missing": [],
+        "reason": "The first missing or unusable promised field is gap to a second source."
+      },
+      "graphs": [
+        {
+          "stage": "offer",
+          "graph_id": "gr_7695b467cff90fcd",
+          "request_id": "e01a7de2-2466-4e7b-b0e5-08c5b60deaf1",
+          "model": "gr_7695b467cff90fcd",
+          "fallback": false,
+          "latency_ms": 7032,
+          "error": null
+        },
+        {
+          "stage": "delivery",
+          "graph_id": "gr_b09304bdc81e418a",
+          "request_id": "56bb0e6c-7968-4ebe-9728-3109c401426c",
+          "model": "gr_b09304bdc81e418a",
+          "fallback": false,
+          "latency_ms": 8567,
+          "error": null
+        }
+      ],
+      "halted": false
+    }
+  ],
+  "chain_checks": [
+    {
+      "tx_hash": "0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b",
+      "outcome": "confirmed",
+      "found": true,
+      "block_number": 69983552,
+      "confirmations": 89,
+      "merchant": "agent402.tools",
+      "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+      "sender": "0x1724508463d67b77882375931a46a351c0b69905",
+      "transfers": [
+        {
+          "from": "0x1724508463d67b77882375931a46a351c0b69905",
+          "to": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+          "value_base_units": "1000"
+        }
+      ],
+      "note": "a transfer of the expected amount was paid by the session's wallet"
+    }
+  ],
+  "all_payments_verified_on_chain": true,
   "note": "chain_checks are read from the chain when this answer is made; they are not a copy of the receipts. checked_at says when."
 }

@@ -20,13 +20,15 @@
 
 ## The Expansion Round X thread
 
-**Do not post until all three scenarios have run and `docs/runs/expansion/` holds their
-manifests.** The images are part of the requirement: the first post must carry a
-screenshot of the console canvas (the three graphs, their steps and the pinned models),
-and a second image of the graph list with the three `gr_…` ids visible. The receipts post
-carries the three proof screenshots.
+All three scenarios have run and `docs/runs/expansion/` holds their manifests. The images
+are part of the requirement.
 
-**Root (212 characters):**
+**Images in the root post:** the console canvas with the three graphs and their pinned
+models, and the graph list with the three `gr_…` ids visible. The receipts post carries
+the lifecycle page and the two Base transactions. Capture the console while logged in;
+the graph ids are not secret, the account is.
+
+**Root (220 characters):**
 
 > @openservai Capsule, now with Graph Sharding.
 >
@@ -39,56 +41,71 @@ carries the three proof screenshots.
 >
 > Console + receipts ↓
 
-**Reply 1 — the offer decision (269 characters):**
+**Reply 1 — the sharding boundary (269 characters):**
 
-> Edition 02 recorded the Passport's refusals. Expansion moves the decision upstream.
+> Each graph gets one job and one view:
+> • intent: task + facts, no offers or budget
+> • offer: one fact + one 402 promise, no amount, payee or session
+> • delivery: one fact + paid body, no task or next purchase
 >
-> Before signing, Capsule reads the 402, checks amount, asset, network and payTo in
-> code. The offer graph then answers one question: does it answer the fact?
+> Code parses the 402, checks money, signs, hashes, halts.
+
+**Reply 2 — A ALLOW (191 characters):**
+
+> A — ALLOW
+> $0.001 to agent402.tools for a live ETH price.
+> 3/3 graphs ran live. The code gate passed. Delivery graph: delivered.
 >
-> No → BLOCK, before signing.
+> Real USDC on Base: 0xcf58…768b
+> 19/19 checks.
 
-**Reply 2 — the delivery decision (262 characters):**
+**Reply 3 — B BLOCK (228 characters):**
 
-> After payment, the delivery graph sees only the fact, the promise and the paid body.
+> B — BLOCK
+> An affordable $0.02 offer for 30-day realized volatility.
+> The 402 was valid. The price was inside the cap.
+> The offer graph read the promise: spot data, not volatility.
 >
-> A 200 is not delivery. We paid $0.001 for /v1/partial. It returned null price, null
-> as-of. Graph: not_delivered. Code: HALT. The run stops.
+> Refused before a signature. 17/17 checks.
+
+**Reply 4 — C HALT (215 characters):**
+
+> C — HALT
+> $0.001 for MKR's gap to a second source.
+> The 200 carried the price. divergencePct was null.
+> Delivery graph: not_delivered. Code: halt.
 >
-> Real USDC. Labeled fault injection.
+> The run stopped after paying. 21/21 checks.
+> 0x6759…a785
 
-**Reply 3 — the sharding boundary (271 characters):**
+**Reply 5 — the evidence (274 characters):**
 
-> What each graph does not see is the point:
-> • intent: no offers, prices or budget
-> • offer: no task, budget or other merchants
-> • delivery: no task, no signing key, no next purchase
+> Receipts, not screenshots:
+> capsule-phi-blond.vercel.app/lifecycle
+> github.com/unifyWeb3/capsule/tree/main/docs/runs/expansion
 >
-> Code does the 402 parse, money rules, signing, hashing, halt. Graphs only classify
-> meaning.
-
-**Reply 4 — the evidence (279 characters):**
-
-> Evidence, not screenshots:
-> A ALLOW — $0.02 paid, confirmed, delivered
-> B BLOCK — $0.02 affordable offer refused before signing
-> C HALT — $0.001 paid, no data, run stopped
+> HALT's 3 graph calls fell back on SERV's $1.11 reservation; every trace says so.
+> ALLOW 3/3 and BLOCK 2/2 ran live.
 >
-> Logs, receipts, proof: docs/runs/expansion
-> https://capsule-phi-blond.vercel.app
 > #SERVHackathon #GraphSharding
 
 ## Expansion Round checklist
 
-- [ ] Three graphs created in `console.openserv.ai`; `gr_` ids in `.env`.
-- [ ] `npm run demo:check` passes against the live merchant.
-- [ ] `npm run demo:expansion -- --fresh` passes A, B and C.
-- [ ] Each `docs/runs/expansion/<scenario>/manifest.json` says `status: passed`.
-- [ ] The live merchant serves `/v1/partial` with a $0.001 402 (verified 2026-12-12).
-- [ ] Console canvas screenshot and graph-list screenshot captured.
-- [ ] Three receipt/proof screenshots captured.
+- [x] Three graphs created in `console.openserv.ai`; `gr_` ids in `.env`.
+- [x] `npm run demo:check` passes against the live merchant and the graph contracts.
+- [x] ALLOW passed live with 3/3 graphs: $0.001, 19/19, tx `0xcf58…768b`.
+- [x] BLOCK passed live with 2/2 graphs: $0.02 refused before payment, 17/17.
+- [x] HALT passed live with the MKR partial delivery: $0.001, 21/21, tx `0x6759…a785`.
+- [x] Each `docs/runs/expansion/<scenario>/manifest.json` says `status: passed`.
+- [x] `docs/expansion.json` regenerated after the HALT run.
+- [x] Lifecycle page, README and EXPANSION.md carry the MKR result and the 402 fallback.
+- [ ] Console canvas screenshot and graph-list screenshot captured (needs the user's login).
+- [ ] Lifecycle page and two Basescan screenshots captured.
 - [ ] Thread posted, tagging `@openservai`.
 - [ ] Form opened, fields read, and the post URL pasted.
+
+**Do not claim:** that HALT's graphs ran live, that the $1.11 reservation was paid, or
+that the merchant's second source covered MKR. The trace and the paid body say otherwise.
 
 ---
 

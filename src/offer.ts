@@ -224,20 +224,48 @@ export async function probeOffer(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = 20_000,
 ): Promise<ProbeResult> {
-  let response: Response;
-  try {
-    response = await fetchImpl(url, {
-      method: "GET",
-      headers: { accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
+  // Reading a 402 is free and idempotent, so a transient network failure or a
+  // 5xx should not sink a run. Retry a small, bounded number of times; never
+  // retry a 402 (that is the answer) or another 4xx (that is the merchant's
+  // decision).
+  const attempts = 5;
+  let response: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const next = await fetchImpl(url, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          // Some merchants sit behind a CDN that drops the default Node
+          // client. Name the buyer instead of looking like an anonymous bot.
+          "user-agent": "Capsule/0.1 (+https://capsule-phi-blond.vercel.app)",
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if ((next.status === 429 || next.status >= 500) && attempt < attempts) {
+        lastError = new Error(`HTTP ${next.status}`);
+        await new Promise((resolve) => setTimeout(resolve, 750 * attempt));
+        continue;
+      }
+      response = next;
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, 750 * attempt));
+        continue;
+      }
+    }
+  }
+  if (!response) {
+    const detail = lastError instanceof Error ? lastError.message : String(lastError);
     return {
       ok: false,
       terms: null,
       rule: "offer_unreadable",
-      reason: `the offer could not be read: ${error instanceof Error ? error.message : String(error)}`,
+      reason: `the offer could not be read after ${attempts} attempts: ${detail}`,
       http_status: null,
       source: null,
       header_hash: null,

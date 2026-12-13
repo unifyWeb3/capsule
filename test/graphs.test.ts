@@ -81,8 +81,14 @@ test("graphs: the offer stage calls the graph id and never sends the money field
     const body = JSON.parse(seen[0]!.body) as {
       model: string;
       instructions: string;
+      max_output_tokens: number;
     };
     assert.equal(body.model, "gr_offer_test");
+    assert.equal(
+      body.max_output_tokens,
+      3000,
+      "the graph call reserves a bounded output, not the model's whole maximum",
+    );
     const input = JSON.parse(body.instructions) as Record<string, unknown>;
     const offer = input.offer as Record<string, unknown>;
     assert.equal(offer.description, "Current price, 24h change and 24h volume for one topic.");
@@ -288,5 +294,43 @@ test("graphs: the delivery stage sends the body as a string, matching the live g
   } finally {
     if (previous === undefined) delete process.env.SERV_GRAPH_DELIVERY;
     else process.env.SERV_GRAPH_DELIVERY = previous;
+  }
+});
+
+test("graphs: the offer shard is shown the URL the buyer called, so a path-level resource does not hide the subject", async () => {
+  const previous = process.env.SERV_GRAPH_OFFER;
+  process.env.SERV_GRAPH_OFFER = "gr_offer_test";
+  const called = "https://agent402.tools/api/crypto-price?coins=ETH&currency=usd";
+  const seen: string[] = [];
+  try {
+    const parsed = parsePaymentRequired(
+      // The merchant states its resource without the query, as live catalog merchants do.
+      paymentRequired({ url: "https://agent402.tools/api/crypto-price" }),
+      { probedUrl: called, headerHash: `0x${"c".repeat(64)}`, chain: BASE },
+    );
+    if (!parsed.ok) throw new Error(parsed.reason);
+    assert.equal(parsed.terms.resource_url, "https://agent402.tools/api/crypto-price");
+
+    const client = new GraphClient({
+      apiKey: "test-key",
+      baseUrl: "https://graph.test/v1",
+      fetchImpl: (async (_url: string | URL | Request, init?: RequestInit) => {
+        seen.push(String(init?.body ?? ""));
+        return jsonResponse({ output_text: JSON.stringify(OFFER_OUTPUT) });
+      }) as typeof fetch,
+    });
+    const result = await client.offer({ fact: FACT, offer: parsed.terms });
+    assert.equal(result.ok, true);
+    const input = JSON.parse((JSON.parse(seen[0]!) as { instructions: string }).instructions) as {
+      offer: { resource_url: string };
+    };
+    assert.equal(input.offer.resource_url, called);
+    assert.ok(input.offer.resource_url.includes("coins=ETH"));
+    // The money and the limits still never reach the graph.
+    assert.ok(!seen[0]!.includes(PAY_TO));
+    assert.ok(!seen[0]!.includes("20000"));
+  } finally {
+    if (previous === undefined) delete process.env.SERV_GRAPH_OFFER;
+    else process.env.SERV_GRAPH_OFFER = previous;
   }
 });

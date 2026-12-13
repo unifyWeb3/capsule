@@ -72,8 +72,8 @@ function moments(scenarios) {
       evidence: evidenceFor(
         halt,
         (s) =>
-          `Recorded: the body was judged ${s.delivery?.verdict ?? "n/a"}, and the run ${s.halted ? "halted" : "continued"}.`,
-        "The HALT scenario is the one that proves this, and it needs a funded wallet.",
+          `Recorded: ${s.delivery?.reason ?? `the body was judged ${s.delivery?.verdict ?? "n/a"}`}, and the run ${s.halted ? "halted after paying" : "continued"}.`,
+        "The HALT scenario is the one that proves this.",
       ),
     }),
   ];
@@ -99,9 +99,10 @@ function paymentStatus(scenarios) {
 
 function objections(scenarios) {
   const recorded = scenarios.filter((entry) => entry.status === "recorded").length;
-  const liveGraphs = scenarios
-    .flatMap((entry) => entry.graphs)
-    .filter((graph) => !graph.fallback && graph.request_id).length;
+  const allGraphs = scenarios.flatMap((entry) => entry.graphs);
+  const liveGraphs = allGraphs.filter((graph) => !graph.fallback && graph.request_id).length;
+  const fallenBack = allGraphs.filter((graph) => graph.fallback).length;
+  const paid = scenarios.filter((entry) => entry.payment?.tx_hash).length;
   return [
     Objection({
       q: "A language model is deciding what to buy.",
@@ -112,13 +113,13 @@ function objections(scenarios) {
     Objection({
       q: "What if a graph is down, or unfunded?",
       a: raw(
-        "The offer stage fails closed: no verdict, no purchase. Every stage has a direct-SERV fallback with the same output contract, and the trace says <code>direct SERV (fallback)</code> whenever it ran. Until 2026-12-13 every graph call here returned HTTP 402, because SERV reserves up to $1.11 per graph run and the balance was lower, so earlier traces ran on the fallback and said so.",
+        `The offer stage fails closed: no verdict, no purchase. Every stage has a direct-SERV fallback with the same output contract, and the trace says <code>direct SERV (fallback)</code> whenever it ran. ${liveGraphs} of ${allGraphs.length} graph calls across the three runs executed on the real graph (ALLOW 3/3, BLOCK 2/2). HALT's ${fallenBack} calls were attempted against the real graph ids and fell back on SERV's $1.11-per-run credit reservation against the balance at the time; the request ids and the 402 are in the HALT manifest.`,
       ),
     }),
     Objection({
       q: "Where is the payment?",
       a: raw(
-        `${recorded} of 3 scenarios are recorded and ${liveGraphs} graph calls ran live. ALLOW and HALT both need a real payment. ${paymentStatus(scenarios)} Nothing here is simulated to fill that gap. The Edition 02 record carries the real settled transactions.`,
+        `${recorded} of 3 scenarios are recorded. ${paid === 2 ? "Two real Base transactions settled" : `${paid} real Base transactions settled`}: ALLOW $0.001 and HALT $0.001, both confirmed on chain; BLOCK was refused before any signature. ${paymentStatus(scenarios)} Nothing here is simulated to fill that gap.`,
       ),
     }),
     Objection({

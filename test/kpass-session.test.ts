@@ -100,3 +100,27 @@ test("kpass: no active session is null, not a stale one", async () => {
   const kpass = await fakeKpass({ sessions: [EXPIRED] });
   assert.equal(await kpass.currentSession(), null);
 });
+
+test("kpass: an allowance is capped per call by the caller's tighter cap, and says whose cap it is", async () => {
+  const kpass = await fakeKpass({ sessions: [ALLOWANCE] });
+  const capped = new Kpass({ allowancePerTxCap: "0.05" });
+  const session = await capped.currentSession();
+  assert.equal(session?.max_amount_per_tx, "0.05");
+  assert.equal(session?.cap_source, "runner");
+  assert.equal(session?.max_total_amount, "0.6", "the weekly total is the Passport's, not ours");
+  void kpass;
+});
+
+test("kpass: a cap looser than the Passport's own is ignored, never widening the limit", async () => {
+  await fakeKpass({ sessions: [ALLOWANCE] });
+  const session = await new Kpass({ allowancePerTxCap: "5" }).currentSession();
+  assert.equal(session?.max_amount_per_tx, "0.6");
+  assert.equal(session?.cap_source, "passport");
+});
+
+test("kpass: a dedicated session is never re-capped: its limit is the one the owner signed", async () => {
+  await fakeKpass({ sessions: [DEDICATED] });
+  const session = await new Kpass({ allowancePerTxCap: "0.01" }).currentSession();
+  assert.equal(session?.max_amount_per_tx, "0.05");
+  assert.equal(session?.cap_source, "passport");
+});

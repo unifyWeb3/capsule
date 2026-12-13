@@ -39,7 +39,7 @@ money.
 | Stage | The graph sees | Code decides | Model |
 | --- | --- | --- | --- |
 | `intent` | the task and its required facts | the fact list, ids and posture are validated and fixed before anything is priced | GPT-6-Luna |
-| `offer` | one fact's acceptance criteria and one 402 offer | the 402 is parsed; amount, asset, network, `payTo` and timeout are checked; the semantic verdict is accepted only with a valid rule | Jev (decision step) |
+| `offer` | one fact's acceptance criteria and one 402 offer | the 402 is parsed; amount, asset, network, `payTo` and timeout are checked; the semantic verdict is accepted only with a valid rule | Jev (console-observed decision step) |
 | `delivery` | the fact, the offer's promise and the paid body | the envelope is checked, the halt policy runs, and no further purchase can follow | Claude Sonnet 5.5 |
 
 A graph never sees the budget, another merchant, a signing key, or another stage's data. It
@@ -47,6 +47,28 @@ classifies; code decides. If a graph id is missing or the call fails, the stage 
 a direct SERV call with the same output contract and the trace records `fallback: true`, so a
 fallback run cannot pass itself off as a graph run. The spend runner refuses to start without
 the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBACK=1`.
+
+### Judge the Expansion Round in 90 seconds
+
+1. Open **`/lifecycle`**. Three cards, each read from its own receipts: ALLOW bought and
+   delivered, BLOCK refused before a signature, HALT paid and stopped. Each graph call says
+   whether it ran live or fell back, with its `gr_…` id and request id.
+2. Check the two settlements on Base:
+   [ALLOW `0xcf58…768b`](https://basescan.org/tx/0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b)
+   and [HALT `0x6759…a785`](https://basescan.org/tx/0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785).
+   BLOCK has no transaction, by design.
+3. Read the receipts: [ALLOW](docs/runs/expansion/allow/manifest.json),
+   [BLOCK](docs/runs/expansion/block/manifest.json), [HALT](docs/runs/expansion/halt/manifest.json).
+   Each lists every assertion, the graph request ids, the code rule, and the chain check.
+   The counts are **19/19**, **17/17** and **21/21**; nothing is skipped.
+4. Try to fool the code gate at `/lifecycle#try`: paste a 402, set the caps, and watch the
+   money rules answer without a graph or a payment.
+
+**The one honest gap.** HALT's three graph calls were attempted against the real graph
+ids, but SERV estimated a maximum cost of $1.11 for each run and the balance at the time
+was $1.08. All three traces say `direct SERV (fallback)` and keep the 402. ALLOW's three
+calls and BLOCK's two ran live. The page and the manifests say the same thing; no trace
+is presented as a graph run when it was a fallback.
 
 ### Create the three graphs
 
@@ -64,9 +86,10 @@ the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBA
    SERV_GRAPH_DELIVERY=gr_...
    ```
 
-The client validates every graph output against the schema and treats a miss as a failed
-stage, not as a verdict. If the graph and the fallback both fail, the stage fails closed:
-offer blocks, delivery halts.
+The client validates every graph output against its contract and treats a miss as a failed
+stage, not as a verdict. (The validators are hand-written and tolerant of omitted optional
+fields; the point is that a malformed verdict cannot reach the gate.) If the graph and the
+fallback both fail, the stage fails closed: offer blocks, delivery halts.
 
 ### Run the three scenarios
 
@@ -83,7 +106,7 @@ npm run demo:halt         # C only
 | --- | --- | --- |
 | **A — ALLOW** | a $0.001 `agent402.tools` `/api/crypto-price` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
 | **B — BLOCK** | an affordable $0.02 offer cannot answer 30-day realized volatility; the offer graph blocks it before a signature exists | a refusal Capsule made, not a cap mechanic |
-| **C — HALT** | a $0.001 `agent402.tools` `/api/price-coingecko` offer is asked for a coin id that does not exist; if it is paid and answers without a price, the delivery graph halts the run | a paid non-delivery stops the spending |
+| **C — HALT** | a $0.001 `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` offer promises MKR's gap to a second source; the paid 200 carries MKR's price but `divergencePct: null`, so the delivery gate halts the run | a paid partial delivery stops the spending |
 
 Evidence lands in `docs/runs/expansion/{allow,block,halt}/`: the decision log, receipts,
 `proof.json` with the chain re-read, and a manifest listing every assertion and graph run id.
@@ -97,10 +120,12 @@ never pays, so it keeps Capsule's own merchant and its recorded evidence. Set
 written, with the labelled `/v1/partial` fault injection for C), or `catalog` to put all three on
 catalog merchants.
 
-**What is not verified.** C's merchant does not say in its 402 what it returns for an unknown
-coin id. Whether it charges and answers with no price is unconfirmed until the first paid call.
-If it refuses with a 4xx, the run fails its payment check, nothing is charged, and the evidence
-records the failure.
+**What the HALT payment actually returned.** The merchant answered 200 and charged $0.001. The
+body carried MKR's price (`979.66`) but `divergencePct: null` and `agreement: null`: its second
+source does not cover MKR. The delivery gate called that `not_delivered`, the run halted, and the
+receipt says `capsule_halt`. The 402 is probed and gated once; `kpass` performs its own handshake
+at signing, and a merchant that changes price or payee between the two is outside this round's
+scope.
 
 **How it pays.** With no dedicated session, the account allowance pays, with no passkey. The
 gate enforces its own per-call cap (`EXPANSION_PER_TX_CAP`, default `0.05`) and the manifest

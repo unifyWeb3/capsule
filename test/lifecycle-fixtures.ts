@@ -129,7 +129,10 @@ export function fakeKpass(
       if (!next) throw new Error("the test ran out of Kpass results");
       return next;
     },
-    payments: async () => payments,
+    // A real activity log has no payment from this run before the run pays, and
+    // has it afterwards; a list that is there all along would look, to the
+    // agent's before-and-after comparison, like payments from an earlier run.
+    payments: async () => (calls.length ? payments : []),
     walletAddress: async () => null,
   } as unknown as Kpass;
   return { kpass, calls };

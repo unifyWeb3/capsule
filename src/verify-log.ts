@@ -193,7 +193,7 @@ function isCapsuleLog(records: PublishedRecord[]): boolean {
  * The payload rule has to match the one the log was written with, so this
  * re-derives the hash the same way `src/log.ts` does.
  */
-async function verifyLogChain(records: PublishedRecord[]): Promise<{
+export async function verifyLogChain(records: PublishedRecord[]): Promise<{
   ok: boolean;
   detail: string | null;
 }> {

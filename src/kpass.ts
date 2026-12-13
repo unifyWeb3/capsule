@@ -16,6 +16,13 @@ export interface KpassOptions {
   /** The session to pay from. Defaults to the CLI's current session. */
   sessionId?: string | null;
   timeoutMs?: number;
+  /**
+   * A tighter per-call cap to enforce when the account allowance pays. The
+   * allowance's own per-call limit is its whole period, which is far looser
+   * than a small purchase deserves. Applied here so that every reader of the
+   * session, the agent's gate and the runner's report alike, sees one cap.
+   */
+  allowancePerTxCap?: string | null;
 }
 
 export interface KpassSuccess {
@@ -153,6 +160,8 @@ export class Kpass {
     spent_total: string | null;
     /** `allowance` for the account allowance's binding, `session` for a dedicated one. */
     kind?: "session" | "allowance";
+    /** Whose per-call cap `max_amount_per_tx` is: the Passport's, or the caller's tighter one. */
+    cap_source?: "passport" | "runner";
   } | null> {
     // Only active sessions count: the list is newest-first and an expired
     // session at the top would be read as the current one, and every payment
@@ -193,17 +202,26 @@ export class Kpass {
     if (session.type === "allowance_binding") {
       // The allowance renews: what counts is what this period has spent, not
       // the lifetime total the session object also carries.
+      const passportCap = policy?.max_amount_per_tx ?? null;
+      const wanted = this.options.allowancePerTxCap ?? null;
+      const tighter =
+        wanted !== null &&
+        Number.isFinite(Number(wanted)) &&
+        Number(wanted) > 0 &&
+        (passportCap === null || Number(wanted) < Number(passportCap));
       return {
         session_id: session.id ?? null,
         kind: "allowance",
         max_total_amount: session.usage?.period?.limit ?? policy?.max_total_amount ?? null,
-        max_amount_per_tx: policy?.max_amount_per_tx ?? null,
+        max_amount_per_tx: tighter ? wanted : passportCap,
+        cap_source: tighter ? "runner" : "passport",
         spent_total: session.usage?.period?.spent ?? "0",
       };
     }
     return {
       session_id: session.id ?? null,
       kind: "session",
+      cap_source: "passport",
       max_total_amount: policy?.max_total_amount ?? null,
       max_amount_per_tx: policy?.max_amount_per_tx ?? null,
       spent_total: session.usage?.spent_total ?? null,

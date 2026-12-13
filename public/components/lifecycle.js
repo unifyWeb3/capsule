@@ -144,6 +144,12 @@ export function ScenarioCard(props) {
             ],
           })}
           ${gate?.reason ? html`<p class="scenario-reason">${gate.reason}</p>` : ""}
+          ${props.payment?.tx_hash && props.chain?.explorer
+            ? html`<p class="scenario-task"><span class="k">Settled</span>
+                <a href="${props.chain.explorer}/tx/${props.payment.tx_hash}" rel="noreferrer"
+                  title="${props.payment.tx_hash}">${shorten(props.payment.tx_hash)}</a>
+                on Base</p>`
+            : ""}
           ${props.failure
             ? html`<p class="scenario-failure"><strong>Why it did not complete.</strong> ${props.failure}</p>`
             : ""}
