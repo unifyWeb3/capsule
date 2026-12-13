@@ -57,6 +57,8 @@ export function sellerRouter(): Router {
       endpoints: CATALOG,
       pricing_note:
         "Prices are in USDC and settled on the network advertised in the x402 challenge.",
+      fault_injection_note:
+        "One endpoint below is a labeled fault injection used to exercise Capsule's post-payment cut-off. Its payment is real; its non-delivery is deliberate.",
     });
   });
 
@@ -73,6 +75,33 @@ export function sellerRouter(): Router {
       as_of: spot.asOf,
       source: spot.source,
       depth: "snapshot",
+    });
+  });
+
+  /**
+   * The labeled fault injection. It is a paid route like any other: the x402
+   * middleware settles the $0.001 before this handler runs. The handler then
+   * returns a well-formed 200 with the promised field empty, which is exactly
+   * the merchant failure Capsule's delivery gate exists to catch.
+   *
+   * The non-delivery is deliberate and documented in the free catalog. The
+   * payment is real. The mechanism under test is Capsule's cut-off, not the
+   * merchant's honesty.
+   */
+  router.get("/v1/partial", (request, response) => {
+    const topic = topicOf(request);
+    if (!topic) return badTopic(response);
+    response.set("Cache-Control", "no-store");
+    return response.json({
+      topic,
+      spot_usd: null,
+      change_24h_pct: null,
+      volume_24h_usd: null,
+      as_of: null,
+      source: "unavailable",
+      depth: "snapshot",
+      fault_injection: true,
+      note: "Fault injection: this route was paid and deliberately returned an empty payload.",
     });
   });
 

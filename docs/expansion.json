@@ -1,0 +1,121 @@
+{
+  "status": "ok",
+  "scenarios": [
+    {
+      "id": "allow",
+      "title": "ALLOW",
+      "meaning": "The offer covers the fact, the payment settles, the body delivers.",
+      "status": "failed",
+      "generated_at": "2026-12-13T05:06:31.752Z",
+      "task": "What is ETH trading at right now?",
+      "fact": "ETH spot price",
+      "offer": {
+        "resource_url": null,
+        "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
+        "amount_usd": "0.02",
+        "asset_symbol": "USDC",
+        "network": "eip155:8453"
+      },
+      "gate": null,
+      "graphs": [
+        {
+          "stage": "intent",
+          "graph_id": "gr_fb4a2269b59cbc5f",
+          "request_id": "388f0734-1cd8-4784-a00b-356e0233a7ad",
+          "fallback": true,
+          "latency_ms": 4181,
+          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.36. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        }
+      ],
+      "payment": null,
+      "delivery": null,
+      "halted": false,
+      "spent_usd": "0",
+      "checks": {
+        "passed": 6,
+        "total": 17
+      },
+      "failure": "Refused at the payment layer: payment_target_forbidden, host_not_in_executable_catalog.",
+      "chain": {
+        "explorer": "https://basescan.org"
+      }
+    },
+    {
+      "id": "block",
+      "title": "BLOCK",
+      "meaning": "The offer is affordable but is the wrong product. Refused before payment.",
+      "status": "recorded",
+      "generated_at": "2026-12-13T06:11:49.838Z",
+      "task": "What was ETH's realized volatility over the last 30 days, and what method produced it?",
+      "fact": "30-day realized volatility, with its method",
+      "offer": {
+        "resource_url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
+        "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
+        "amount_usd": "0.02",
+        "asset_symbol": "USDC",
+        "network": "eip155:8453"
+      },
+      "gate": {
+        "decision": "block",
+        "actor": "graph",
+        "code_rule": null,
+        "graph_rule": "offer_missing_field",
+        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+      },
+      "graphs": [
+        {
+          "stage": "intent",
+          "graph_id": "gr_fb4a2269b59cbc5f",
+          "request_id": "7ac5cdb9-7e66-45ba-92af-b5abc7abe1f8",
+          "fallback": false,
+          "latency_ms": 5319,
+          "error": null
+        },
+        {
+          "stage": "offer",
+          "graph_id": "gr_7695b467cff90fcd",
+          "request_id": "cd4c7045-f6d3-4cc2-bab6-01bac64515d4",
+          "fallback": false,
+          "latency_ms": 6098,
+          "error": null
+        }
+      ],
+      "payment": {
+        "outcome": "refused",
+        "price_usd": "0.02",
+        "tx_hash": null
+      },
+      "delivery": null,
+      "halted": false,
+      "spent_usd": "0",
+      "checks": {
+        "passed": 17,
+        "total": 17
+      },
+      "failure": null,
+      "chain": {
+        "explorer": "https://basescan.org"
+      }
+    },
+    {
+      "id": "halt",
+      "title": "HALT",
+      "meaning": "Paid, but the body did not deliver. The run stops after payment.",
+      "status": "not_run",
+      "generated_at": null,
+      "task": null,
+      "fact": null,
+      "offer": null,
+      "gate": null,
+      "graphs": [],
+      "payment": null,
+      "delivery": null,
+      "halted": false,
+      "spent_usd": null,
+      "checks": null,
+      "failure": null,
+      "chain": null
+    }
+  ],
+  "recorded": 1
+}

@@ -675,7 +675,7 @@ The full path, with the **live** challenge captured from the deployment today:
       "x402Version": 2,
       "error": "Payment required",
       "resource": { "url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
-                    "description": "Current price, 24h change and 24h volume for one topic.",
+                    "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
                     "mimeType": "application/json",
                     "serviceName": "Scout",
                     "tags": ["market-data","agent-paid"] },

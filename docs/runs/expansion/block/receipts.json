@@ -1,0 +1,247 @@
+{
+  "generated_at": "2026-12-13T06:11:38.266Z",
+  "task": "What was ETH's realized volatility over the last 30 days, and what method produced it?",
+  "claim": "Capsule decides before it pays: the offer must cover the fact, the money rules run in code, and a paid non-delivery stops the run.",
+  "session": {
+    "session_id": "agent_session_01a26dc4-c62b-7084-a826-72c8a68f29f8",
+    "task_summary": null,
+    "max_amount_per_tx": "0.05",
+    "max_total_amount": "0.1",
+    "assets": null
+  },
+  "agent": {
+    "agent_id": "agent_01a1cbf8-be0f-70af-88a8-d82d7c85564c",
+    "address": null
+  },
+  "payer_address": "0x1724508463D67b77882375931A46A351C0B69905",
+  "chain": {
+    "network": "eip155:8453",
+    "chain_id": 8453,
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "explorer": "https://basescan.org"
+  },
+  "seller": {
+    "name": "Scout (Capsule's x402 merchant)",
+    "pay_to": "0xCfca130E445A5178d621aAd38E51D049855911c2"
+  },
+  "log": {
+    "algorithm": "keccak-256",
+    "path": "docs/decision-log.jsonl",
+    "records": 2,
+    "head": "0xa11f8f5b64d67d2ab1a61955acf6992fad44685d3d5eb917c3d05fe092a38df7",
+    "verified": true
+  },
+  "attestation": {
+    "domain": "capsule.decision-log.v1",
+    "message": "capsule.decision-log.v1\ndid:kite:ind-akoladefatoki108:capsule-agent\nhead:0xa11f8f5b64d67d2ab1a61955acf6992fad44685d3d5eb917c3d05fe092a38df7\nrecords:2\nchain:eip155:8453",
+    "head": "0xa11f8f5b64d67d2ab1a61955acf6992fad44685d3d5eb917c3d05fe092a38df7",
+    "did": "did:kite:ind-akoladefatoki108:capsule-agent",
+    "key_id": "did:kite:ind-akoladefatoki108:capsule-agent#jkt:7b8ca731257ec4b3",
+    "address": "0x5512caEe289ef639CD3181487F93920C5F544868",
+    "algorithm": "EIP-191 secp256k1 (personal_sign)",
+    "signature": "0x3982a5e60f47582f2be207ba53be29cbfa96e0cede37600f1d56f42cae102d7b5344340c70d7d2ca400b9deba0be0bbd6f82b6a4f97de21f0b98c47c3c739cf41b",
+    "signed_at": "2026-12-13T06:11:49.816Z"
+  },
+  "published_key": {
+    "key_id": "did:kite:ind-akoladefatoki108:capsule-agent#jkt:7b8ca731257ec4b3",
+    "pub_key": "secp256k1:AwgdUOmm5ym00U/Dk+0tUA4wURALviMLqlXMuBa9kmpg",
+    "address": "0x5512caEe289ef639CD3181487F93920C5F544868",
+    "active": true
+  },
+  "serv": {
+    "model": "gr_fb4a2269b59cbc5f",
+    "calls": [
+      {
+        "at": "2026-12-13T06:11:31.369Z",
+        "model": "gr_fb4a2269b59cbc5f",
+        "purpose": "graph:intent",
+        "latency_ms": 5319,
+        "usage": {
+          "prompt_tokens": 3554,
+          "completion_tokens": 656,
+          "total_tokens": 4210
+        },
+        "serv_features": null,
+        "error": null
+      },
+      {
+        "at": "2026-12-13T06:11:38.260Z",
+        "model": "gr_7695b467cff90fcd",
+        "purpose": "graph:offer",
+        "latency_ms": 6097,
+        "usage": {
+          "prompt_tokens": 4764,
+          "completion_tokens": 793,
+          "total_tokens": 5557
+        },
+        "serv_features": null,
+        "error": null
+      },
+      {
+        "at": "2026-12-13T06:11:40.588Z",
+        "model": "claude-opus-5.5",
+        "purpose": "final answer",
+        "latency_ms": 7682,
+        "usage": {
+          "completion_tokens": 689,
+          "prompt_tokens": 667,
+          "total_tokens": 1356
+        },
+        "serv_features": null,
+        "error": null
+      }
+    ],
+    "answer": "**I can't report ETH's 30-day realized volatility or the method behind it. The evidence contains no figure, so I won't supply one.**\n\n**Required fact coverage**\n\n| Required fact | Covered? | Notes |\n|---|---|---|\n| 30-day realized volatility, with its method | **No** | No evidence was obtained. There is no value, method, units, annualization convention or date range. |\n\n**What I couldn't check, and why**\n\n- **Endpoint:** Scout `/v1/snapshot` (priced at $0.02)\n- **Outcome:** Blocked with error `capsule_block`. Nothing was purchased and $0 of the $0.10 budget was spent.\n- **Reason:** The block came from a mismatch between the request and the product, not from the spending limits. The $0.02 price was within the $0.05 per-transaction cap. The block was triggered because the offer covers spot-market metrics, not realized volatility, so it couldn't meet the first criterion: a realized-volatility value for ETH over the last 30 days, with its units or convention and the period covered.\n\nBecause of this, I couldn't verify:\n- the volatility value itself\n- the calculation method (e.g., close-to-close log returns, Parkinson, Garman-Klass)\n- the sampling frequency (daily, hourly, etc.)\n- whether it was annualized, and with what factor (e.g., √365)\n- the exact 30-day window\n\n**Possible next steps**\n- Find an endpoint that explicitly offers realized or historical volatility for ETH. The remaining $0.10 budget covers a purchase up to $0.05.\n- Alternatively, get 30 days of ETH price history and compute it directly. That method would then be known by construction, for example the annualized standard deviation of daily log returns.",
+    "note": "Every graph, fallback and final-answer call this scenario made, in order."
+  },
+  "counterfactual": {
+    "facts": [
+      {
+        "fact": "30-day realized volatility, with its method",
+        "covered": false,
+        "blocked_attempt": {
+          "fact": "30-day realized volatility, with its method",
+          "wanted": "Scout /v1/history",
+          "wanted_price_usd": "0.05",
+          "blocked_by": "session cap",
+          "error_code": "(the agent never got to ask)"
+        },
+        "semantic_block": {
+          "fact": "30-day realized volatility, with its method",
+          "wanted": "Scout /v1/snapshot",
+          "wanted_price_usd": "0.02",
+          "rule": "offer_missing_field",
+          "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+        }
+      }
+    ],
+    "attempts": [],
+    "cost_usd": 0,
+    "budget_multiplier": 0,
+    "budget_usd": 0.1,
+    "unattempted_facts": [],
+    "semantic_blocks": [
+      {
+        "fact": "30-day realized volatility, with its method",
+        "wanted": "Scout /v1/snapshot",
+        "wanted_price_usd": "0.02",
+        "rule": "offer_missing_field",
+        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+      }
+    ]
+  },
+  "substitutions": [
+    {
+      "refusal_seq": 1,
+      "wanted": "Scout /v1/snapshot https://capsule-phi-blond.vercel.app/v1/snapshot",
+      "wanted_price_usd": "0.02",
+      "reason": "the scenario pinned this candidate so the gate is reproducible",
+      "error_code": "capsule_block",
+      "instead_of": null,
+      "instead_reason": null
+    }
+  ],
+  "steps": [
+    {
+      "n": 0,
+      "url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
+      "endpoint": "Scout /v1/snapshot",
+      "price_usd": "0.02",
+      "outcome": "refused",
+      "http_status": null,
+      "error_code": "capsule_block",
+      "error_message": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility.",
+      "tx_hash": null,
+      "session_id": "agent_session_01a26dc4-c62b-7084-a826-72c8a68f29f8",
+      "spent_total_after": "0",
+      "paid_at": null,
+      "fact": "30-day realized volatility, with its method",
+      "reason": "the scenario pinned this candidate so the gate is reproducible",
+      "offer": {
+        "x402_version": 2,
+        "probed_url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
+        "resource_url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
+        "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
+        "mime_type": "application/json",
+        "service_name": "Scout",
+        "tags": [
+          "market-data",
+          "agent-paid"
+        ],
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount_atomic": "20000",
+        "amount_usd": "0.02",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "asset_symbol": "USDC",
+        "pay_to": "0xCfca130E445A5178d621aAd38E51D049855911c2",
+        "max_timeout_seconds": 60,
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        },
+        "header_hash": "0xa843e071259c4338560244490459b037dcb24270e09a705a85d786f35dd0c1c3",
+        "accepts_count": 1
+      },
+      "gate": {
+        "decision": "block",
+        "actor": "graph",
+        "code_rule": null,
+        "graph_rule": "offer_missing_field",
+        "graph_verdict": "block",
+        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+      },
+      "delivery": null,
+      "graphs": [
+        {
+          "stage": "offer",
+          "graph_id": "gr_7695b467cff90fcd",
+          "request_id": "cd4c7045-f6d3-4cc2-bab6-01bac64515d4",
+          "model": "gr_7695b467cff90fcd",
+          "fallback": false,
+          "latency_ms": 6098,
+          "error": null
+        }
+      ],
+      "halted": false
+    }
+  ],
+  "lifecycle": {
+    "intent": {
+      "facts": [
+        {
+          "id": "f1",
+          "fact": "30-day realized volatility, with its method",
+          "acceptable_evidence": [
+            "A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.",
+            "The method used to calculate that volatility, stated by the source.",
+            "Require a source that states the method used to calculate the volatility."
+          ],
+          "risk": "high",
+          "query_hint": "ETH 30-day realized volatility method"
+        }
+      ],
+      "posture": "cautious",
+      "notes": "Need ETH's 30-day realized volatility and the method used to produce it; cautious posture. \"What was ETH's realized volatility over the last 30 days, and what method produced it?\"",
+      "graphs": [
+        {
+          "stage": "intent",
+          "graph_id": "gr_fb4a2269b59cbc5f",
+          "request_id": "7ac5cdb9-7e66-45ba-92af-b5abc7abe1f8",
+          "model": "gr_fb4a2269b59cbc5f",
+          "fallback": false,
+          "latency_ms": 5319,
+          "error": null
+        }
+      ]
+    },
+    "halts": []
+  },
+  "totals": {
+    "payments": 0,
+    "refusals": 1,
+    "spent_usd": "0",
+    "session_budget_usd": "0.1"
+  }
+}

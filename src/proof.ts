@@ -13,6 +13,14 @@ import { readFile } from "node:fs/promises";
 import { toBaseUnits } from "./units.js";
 import { chainForNetwork, type SettlementChain } from "./chains.js";
 import { RECEIPTS_PATH } from "./paths.js";
+import type {
+  DeliveryRecord,
+  GateRecord,
+  GraphTrace,
+  IntentFact,
+  OfferTerms,
+  Posture,
+} from "./lifecycle.js";
 
 /** keccak256("Transfer(address,address,uint256)") */
 const TRANSFER_TOPIC =
@@ -35,6 +43,16 @@ export interface ReceiptStep {
   fact: string | null;
   /** What the model said this purchase was for, in its own words. */
   reason: string | null;
+  /** The 402 terms that were read, when the run inspected the offer. */
+  offer?: OfferTerms | null;
+  /** The pre-payment gate and who decided it. */
+  gate?: GateRecord | null;
+  /** Whether the paid payload delivered the fact. */
+  delivery?: DeliveryRecord | null;
+  /** Every graph or fallback call this step made. */
+  graphs?: GraphTrace[];
+  /** True when this paid step stopped the run. */
+  halted?: boolean;
 }
 
 /** One call to the reasoning layer. */
@@ -151,6 +169,14 @@ export interface Receipts {
     budget_multiplier: number | null;
     budget_usd: number;
     unattempted_facts: string[];
+    /** Offers Capsule refused on meaning, before the Passport was asked. */
+    semantic_blocks: Array<{
+      fact: string | null;
+      wanted: string;
+      wanted_price_usd: string;
+      rule: string;
+      reason: string;
+    }>;
   };
   substitutions: Array<{
     refusal_seq: number;
@@ -168,6 +194,24 @@ export interface Receipts {
     instead_reason: string | null;
   }>;
   steps: ReceiptStep[];
+  /** The decision the run made before any money moved, and where it stopped. */
+  lifecycle?: {
+    intent: {
+      facts: IntentFact[];
+      posture: Posture;
+      notes: string;
+      graphs: GraphTrace[];
+    } | null;
+    halts: Array<{
+      seq: number;
+      paid_seq: number | null;
+      tx_hash: string | null;
+      rule: string;
+      reason: string;
+      delivery: DeliveryRecord | null;
+      graphs: GraphTrace[];
+    }>;
+  };
   totals: {
     payments: number;
     refusals: number;

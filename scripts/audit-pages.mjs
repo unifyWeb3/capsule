@@ -61,6 +61,7 @@ const PAGES = [
   ["09-components", "/components"],
   ["10-replay", "/replay"],
   ["11-cost", "/cost"],
+  ["12-lifecycle", "/lifecycle"],
 ];
 
 /** The counts that say a page rendered something rather than nothing. */
@@ -72,6 +73,9 @@ const COUNTS = {
   whyModel: ".why-model",
   callout: ".callout",
   costfacts: ".costfacts .costfact",
+  scenarios: ".scenario",
+  moments: ".moment",
+  objections: ".objection",
 };
 
 /**
@@ -92,6 +96,7 @@ const MUST_CONTAIN = {
   "08-verify-foreign": ["trace", "record"],
   "09-components": ["record"],
   "11-cost": ["costfacts"],
+  "12-lifecycle": ["scenarios", "moments", "objections"],
 };
 
 const VIEWPORTS = [

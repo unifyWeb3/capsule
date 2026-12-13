@@ -18,6 +18,7 @@ import LOG_RECORDS from "../docs/decision-log.json" with { type: "json" };
 import CONTRAST_LOG_RECORDS from "../docs/runs/contrast/decision-log.json" with {
   type: "json",
 };
+import EXPANSION_SUMMARY from "../docs/expansion.json" with { type: "json" };
 import { UnsafeUrlError } from "./net.js";
 import { verifyPublishedLog } from "./verify-log.js";
 import { sellerRouter } from "./seller.js";
@@ -456,6 +457,7 @@ export function createApp(config: AppConfig = readConfig()) {
     "/runs": "runs.html",
     "/run": "run.html",
     "/replay": "replay.html",
+    "/lifecycle": "lifecycle.html",
     "/components": "components.html",
     "/docs/format": "docs/format.html",
     "/docs/security-model": "docs/security-model.html",
@@ -491,6 +493,18 @@ export function createApp(config: AppConfig = readConfig()) {
   // for a host that asks the function instead.
   app.get("/", (_request, response) => {
     response.sendFile(path.join(PUBLIC_DIR, "index.html"));
+  });
+
+  /**
+   * The Expansion Round record: three scenarios, three graphs, one lifecycle.
+   *
+   * The summary is generated from the runs (`npm run expansion:build`) and
+   * bundled, because the function cannot count on reading the run directories
+   * at request time. A scenario that has not run says so; nothing is filled in.
+   */
+  app.get("/expansion.json", (_request, response) => {
+    response.set("Cache-Control", "public, max-age=30");
+    response.json(EXPANSION_SUMMARY);
   });
 
   /**

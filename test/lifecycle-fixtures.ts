@@ -1,0 +1,201 @@
+/**
+ * Shared fixtures for the lifecycle tests.
+ *
+ * These are deliberately plain objects: the tests are about Capsule's rules,
+ * not about the merchant or the Passport. A live run is the only place the
+ * real chain is touched.
+ */
+import type { GraphRunner, GraphStage, GraphTrace, StageResult } from "../src/lifecycle.js";
+import type { Kpass } from "../src/kpass.js";
+import type { KpassResult } from "../src/kpass.js";
+import type { ServClient } from "../src/serv.js";
+import { chainByName } from "../src/chains.js";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+
+export const BASE = chainByName("base");
+export const PAY_TO = "0xCfca130E445A5178d621aAd38E51D049855911c2";
+
+export function paymentRequired(input: {
+  url: string;
+  amount?: string;
+  description?: string;
+  payTo?: string;
+  network?: string;
+  asset?: string;
+  timeout?: number;
+  extra?: Record<string, unknown> | null;
+}): Record<string, unknown> {
+  return {
+    x402Version: 2,
+    resource: {
+      url: input.url,
+      description:
+        input.description ??
+        "Current price, 24h change and 24h volume for one topic.",
+      mimeType: "application/json",
+      serviceName: "Scout",
+      tags: ["market-data", "agent-paid"],
+    },
+    accepts: [
+      {
+        scheme: "exact",
+        network: input.network ?? BASE.network,
+        amount: input.amount ?? "20000",
+        asset: input.asset ?? BASE.assetAddress,
+        payTo: input.payTo ?? PAY_TO,
+        maxTimeoutSeconds: input.timeout ?? 60,
+        extra:
+          input.extra === undefined
+            ? { name: BASE.eip712Name, version: BASE.eip712Version }
+            : input.extra,
+      },
+    ],
+  };
+}
+
+export function trace(stage: GraphStage, error: string | null = null): GraphTrace {
+  return {
+    stage,
+    graph_id: `gr_${stage}`,
+    request_id: `req_${stage}`,
+    model: `gr_${stage}`,
+    fallback: false,
+    latency_ms: 1,
+    error,
+  };
+}
+
+export function stage<T>(stageName: GraphStage, value: T): StageResult<T> {
+  return { ok: true, value, trace: trace(stageName), error: null };
+}
+
+export function fakeGraphs(overrides: Partial<GraphRunner> = {}): GraphRunner {
+  return {
+    intent: async () =>
+      stage("intent", {
+        facts: [
+          {
+            id: "f1",
+            fact: "ETH spot price",
+            acceptable_evidence: ["current price in USD", "as-of timestamp"],
+            risk: "low",
+            query_hint: "ETH",
+          },
+        ],
+        posture: "cautious",
+        notes: "",
+      }),
+    offer: async () =>
+      stage("offer", {
+        verdict: "allow",
+        rule: "offer_covers_fact",
+        covered: ["current price in USD", "as-of timestamp"],
+        missing: [],
+        confidence: 0.93,
+        reason: "the snapshot promises the current price and the as-of time",
+      }),
+    delivery: async () =>
+      stage("delivery", {
+        verdict: "delivered",
+        covered: ["current price in USD", "as-of timestamp"],
+        missing: [],
+        reason: "the body contains a usable price and timestamp",
+      }),
+    ...overrides,
+  };
+}
+
+export interface FakeKpass {
+  kpass: Kpass;
+  calls: string[];
+}
+
+export function fakeKpass(
+  payments: Array<{ url: string; txHash: string; amountRaw: string }>,
+  results: KpassResult[],
+): FakeKpass {
+  const calls: string[] = [];
+  const kpass = {
+    currentSession: async () => ({
+      session_id: "sess_test",
+      max_amount_per_tx: "0.05",
+      max_total_amount: "0.10",
+      spent_total: "0",
+    }),
+    pay: async (url: string) => {
+      calls.push(url);
+      const next = results.shift();
+      if (!next) throw new Error("the test ran out of Kpass results");
+      return next;
+    },
+    payments: async () => payments,
+    walletAddress: async () => null,
+  } as unknown as Kpass;
+  return { kpass, calls };
+}
+
+export function fakeServ(): ServClient {
+  return {
+    calls: [],
+    answer: async () => ({ text: "The answer, grounded in the evidence above." }),
+  } as unknown as ServClient;
+}
+
+export function paid(body: unknown, amount = "20000"): KpassResult {
+  return {
+    ok: true,
+    session_id: "sess_test",
+    session_status: "active",
+    delegation: {
+      payment_policy: { max_amount_per_tx: "0.05", max_total_amount: "0.10" },
+    },
+    usage: { spent_total: "0.02" },
+    payment_requirement: { asset: BASE.assetAddress, amount },
+    x402: { status_code: 200, parsed_response_body: body },
+    raw: {
+      payment: {
+        payment_response: { reference: `0x${"a".repeat(64)}` },
+      },
+    },
+  };
+}
+
+export interface OfferServer {
+  url: string;
+  server: Server;
+  close: () => Promise<void>;
+}
+
+/** A free 402 challenge on loopback, with the exact header the merchant sends. */
+export async function offerServer(input: {
+  amount?: string;
+  description?: string;
+} = {}): Promise<OfferServer> {
+  let url = "";
+  const server = createServer((request, response) => {
+    const host = request.headers.host ?? "127.0.0.1";
+    const resource = `http://${host}${request.url ?? "/"}`;
+    url = resource;
+    const document = paymentRequired({
+      url: resource,
+      amount: input.amount,
+      description: input.description,
+    });
+    response.writeHead(402, {
+      "content-type": "application/json",
+      "payment-required": Buffer.from(JSON.stringify(document)).toString("base64"),
+    });
+    response.end(JSON.stringify(document));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${address.port}/v1/snapshot?topic=ETH`,
+    server,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      }),
+  };
+}

@@ -4,7 +4,7 @@
  * One place turns a decision log into a receipts document. The demo run and the
  * rebuild both call it, so the artifact cannot drift between the two paths.
  */
-import { HASH_ALGORITHM, split, substitutions, type LogRecord } from "./log.js";
+import { HASH_ALGORITHM, isAttempt, split, substitutions, type LogRecord } from "./log.js";
 import { computeCounterfactual } from "./counterfactual.js";
 import { fromBaseUnits, toBaseUnits } from "./units.js";
 import type { SettlementChain } from "./chains.js";
@@ -53,18 +53,19 @@ export interface BuildReceiptsInput {
 export function buildReceipts(input: BuildReceiptsInput): Receipts {
   const { records } = input;
   const { purchases, refusals } = split(records);
-  // Notes annotate the log but are not attempts: they carry no money and
-  // take no receipt step. Everything else is.
-  const actionable = records.filter((record) => record.decision.kind !== "note");
+  // Only a purchase or a refusal is a step. Intent and halt records carry the
+  // decision and the cut-off, and are surfaced in `lifecycle` instead of
+  // pretending to be attempts.
+  const actionable = records.filter(isAttempt);
 
   // The running total. A refused purchase does not move it, which is the whole
   // point of the column.
   let running = 0n;
   const steps: ReceiptStep[] = actionable.map((record, index) => {
     const decision = record.decision;
-    if (decision.kind === "note") {
-      // Unreachable — `actionable` excludes notes — kept as the type guard.
-      throw new Error(`record ${index} is a note, which a run does not write`);
+    if (decision.kind !== "purchase" && decision.kind !== "refusal") {
+      // Unreachable — `actionable` is purchase/refusal — kept as the type guard.
+      throw new Error(`record ${index} is not an attempt, which a step cannot be`);
     }
     if (decision.kind === "purchase") {
       running += BigInt(toBaseUnits(decision.price_usd, input.chain.assetDecimals));
@@ -75,7 +76,8 @@ export function buildReceipts(input: BuildReceiptsInput): Receipts {
       endpoint: decision.service,
       price_usd: decision.price_usd,
       outcome: decision.kind === "purchase" ? "paid" : "refused",
-      http_status: decision.kind === "purchase" ? 200 : null,
+      http_status:
+        decision.kind === "purchase" ? (decision.http_status ?? 200) : null,
       error_code: decision.kind === "refusal" ? decision.error_code : null,
       error_message: decision.kind === "refusal" ? decision.message : null,
       tx_hash: decision.kind === "purchase" ? decision.tx_hash : null,
@@ -85,8 +87,39 @@ export function buildReceipts(input: BuildReceiptsInput): Receipts {
       // The model's own account of the attempt, taken from the signed log.
       fact: decision.fact ?? null,
       reason: decision.reason ?? null,
+      offer: decision.offer ?? null,
+      gate: decision.gate ?? null,
+      delivery: decision.delivery ?? null,
+      graphs: decision.graphs ?? [],
+      halted: decision.halted ?? false,
     };
   });
+
+  const intentRecord = records.find((record) => record.decision.kind === "intent");
+  const intent =
+    intentRecord && intentRecord.decision.kind === "intent"
+      ? {
+          facts: intentRecord.decision.facts,
+          posture: intentRecord.decision.posture,
+          notes: intentRecord.decision.notes,
+          graphs: intentRecord.decision.graphs,
+        }
+      : null;
+  const halts = records
+    .filter((record) => record.decision.kind === "halt")
+    .map((record) => {
+      const decision = record.decision;
+      if (decision.kind !== "halt") throw new Error("unreachable");
+      return {
+        seq: record.seq,
+        paid_seq: decision.paid_seq,
+        tx_hash: decision.tx_hash,
+        rule: decision.rule,
+        reason: decision.reason,
+        delivery: decision.delivery,
+        graphs: decision.graphs,
+      };
+    });
 
   const counterfactual = computeCounterfactual({
     records,
@@ -132,6 +165,7 @@ export function buildReceipts(input: BuildReceiptsInput): Receipts {
     counterfactual,
     substitutions: substitutions(records),
     steps,
+    lifecycle: { intent, halts },
     totals: {
       payments: purchases.length,
       refusals: refusals.length,

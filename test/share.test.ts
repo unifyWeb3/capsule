@@ -31,6 +31,7 @@ const PAGES: Array<[string, string]> = [
   ["runs.html", "/runs"],
   ["run.html", "/run"],
   ["replay.html", "/replay"],
+  ["lifecycle.html", "/lifecycle"],
   ["verify.html", "/verify"],
   ["components.html", "/components"],
   ["docs/format.html", "/docs/format"],

@@ -9,7 +9,8 @@ was refused, at the real price, against the budget you signed with a passkey.
 
 Capsule records it. Every purchase, every refusal, and the price of each.
 SERV Reasoning decides what to buy. Your Kite Passport session holds the cap.
-The record keeps both halves.
+The record keeps both halves. In the Expansion Round, Capsule makes the decision itself:
+three SERV graphs classify intent, offer and delivery, and deterministic code holds the money.
 
 | | |
 | --- | --- |
@@ -25,7 +26,78 @@ The record keeps both halves.
 
 [![gates](https://github.com/unifyWeb3/capsule/actions/workflows/gates.yml/badge.svg)](https://github.com/unifyWeb3/capsule/actions/workflows/gates.yml)
 
-Built for the **SERV Hackathon, Edition 02, Kite track**.
+Built for the **SERV Hackathon, Edition 02, Kite track**, and upgraded in place for the
+**Expansion Round (Graph Sharding)**.
+
+## Expansion Round — Capsule decides before it pays
+
+The Edition 02 record showed what the Passport refused. The Expansion Round moves the
+decision upstream: three SERV graphs, one per moment in the life of a purchase, each with a
+narrow view and one classification job. Deterministic code sits between them and holds the
+money.
+
+| Stage | The graph sees | Code decides | Model |
+| --- | --- | --- | --- |
+| `intent` | the task and its required facts | the fact list, ids and posture are validated and fixed before anything is priced | GPT-6-Luna |
+| `offer` | one fact's acceptance criteria and one 402 offer | the 402 is parsed; amount, asset, network, `payTo` and timeout are checked; the semantic verdict is accepted only with a valid rule | Jev (decision step) |
+| `delivery` | the fact, the offer's promise and the paid body | the envelope is checked, the halt policy runs, and no further purchase can follow | Claude Sonnet 5.5 |
+
+A graph never sees the budget, another merchant, a signing key, or another stage's data. It
+classifies; code decides. If a graph id is missing or the call fails, the stage falls back to
+a direct SERV call with the same output contract and the trace records `fallback: true`, so a
+fallback run cannot pass itself off as a graph run. The spend runner refuses to start without
+the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBACK=1`.
+
+### Create the three graphs
+
+1. Open [console.openserv.ai](https://console.openserv.ai) → **Graphs** → **New graph**.
+2. Paste the generation prompt for each stage from
+   [`docs/EXPANSION.md` §5](docs/EXPANSION.md#5-graph-contracts). Set the output schema to the
+   JSON Schema in that section, marked **Custom**, and pin the model named above.
+3. Publish the graph and copy its `gr_…` id. A regenerated graph gets a new id and the old one
+   returns 404, so update `.env` before recording.
+4. Put the ids in `.env` (see `.env.example`):
+
+   ```bash
+   SERV_GRAPH_INTENT=gr_...
+   SERV_GRAPH_OFFER=gr_...
+   SERV_GRAPH_DELIVERY=gr_...
+   ```
+
+The client validates every graph output against the schema and treats a miss as a failed
+stage, not as a verdict. If the graph and the fallback both fail, the stage fails closed:
+offer blocks, delivery halts.
+
+### Run the three scenarios
+
+```bash
+npm run demo:check        # probe the live 402s and run the graph contracts; no payment
+npm run demo:expansion    # A, B and C, writing evidence
+npm run demo:allow        # A only
+npm run demo:block        # B only
+npm run demo:halt         # C only
+```
+
+| Scenario | What the run does | What it proves |
+| --- | --- | --- |
+| **A — ALLOW** | a $0.02 `/v1/snapshot` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
+| **B — BLOCK** | an affordable $0.02 offer cannot answer 30-day realized volatility; the offer graph blocks it before a signature exists | a refusal Capsule made, not a cap mechanic |
+| **C — HALT** | a $0.001 `/v1/partial` offer is paid and returns no `spot_usd` or `as_of`; the delivery graph halts the run | a paid non-delivery stops the spending |
+
+Evidence lands in `docs/runs/expansion/{allow,block,halt}/`: the decision log, receipts,
+`proof.json` with the chain re-read, and a manifest listing every assertion and graph run id.
+`demo:check` writes `docs/runs/expansion/check.json` and spends nothing.
+
+**Disclosure.** `/v1/partial` is a labeled fault injection on Capsule's own merchant. The
+payment is real USDC, the non-delivery is deliberate, and the free catalog and this README say
+so. The 402 description promises the fields, so the offer gate can allow the offer and the
+delivery gate can catch it. A 402 that admitted it returns nothing would be blocked, and C
+could not run.
+
+The runner fails before spending when a graph id is missing, the session cannot cover the
+three scenarios ($0.021 total, $0.02 in one transaction), the Passport wallet address cannot
+be read, or a live 402's price, asset, network or `payTo` differs from the scenario. A rerun
+spends real USDC and needs `--fresh`.
 
 ## How it works
 
@@ -345,6 +417,7 @@ red box still reports no console error; the rendered-content check is the one th
 | Document | What it is |
 | --- | --- |
 | [`docs/ENGINEERING-REVIEW.md`](docs/ENGINEERING-REVIEW.md) | Three passes as a senior engineer taking the codebase over |
+| [`docs/EXPANSION.md`](docs/EXPANSION.md) | The Graph Sharding upgrade: graph prompts, schemas, scenarios and evidence map |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The architecture and the minimal production version |
 | [`docs/OPTIMIZATION.md`](docs/OPTIMIZATION.md) | The measured performance pass |
 | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | How the published record came to be |
@@ -374,6 +447,12 @@ The numbers in the prose are typed by hand and are not covered by that generator
   day, not today's.
 - One task, one agent, one session. No multi-agent orchestration, no retry policy, no
   database, no queue.
+- The Expansion Round scenarios run live only with three graph ids, an active Kite session
+  and the updated merchant deployed. Until `docs/runs/expansion/` holds a manifest, this
+  README describes the mechanism, not a recorded run.
+- Scenario C's non-delivery is a labeled fault injection on our own merchant. The payment is
+  real; the empty body is deliberate. It demonstrates the halt path, not a real merchant
+  failing.
 
 ## Disclosures
 

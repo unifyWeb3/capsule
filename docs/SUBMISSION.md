@@ -1,6 +1,100 @@
-# Submission pack: SERV Hackathon 02, Kite track
+# Submission pack: SERV Hackathon 02 — Expansion Round (Graph Sharding)
 
-Everything the form asks for, ready to paste. 21 fields, 12 required. **You publish
+> **Current submission.** The Expansion Round runs **Dec 1–15, 2026**, deadline
+> **Dec 15, 23:59 UTC**. It reuses the Edition 02 build and adds Graph Sharding.
+> The Edition 02 pack is kept below, unchanged, as the record of what was filed in
+> November. The Expansion form is new
+> (`https://openserv.typeform.com/to/jPamvEJA`); its fields are **not verified** yet —
+> open it in a browser before preparing answers.
+
+## What the Expansion Round requires
+
+| Item | Value |
+| --- | --- |
+| Eligibility | An Edition 02 submitter (Capsule was filed by the user on 2026-11-16) |
+| Task | Run the existing build through **Graph Sharding**; it is the same build, upgraded |
+| Prize | **$1,000 in $SERV**, 10 winners, $100 each |
+| Judging | (1) Graph Sharding runs the **main operations**, bonus for more than one graph; (2) the workflow split — **code where possible**, right model per step; (3) how clearly the X post explains it |
+| Required post | An X post that **shows the console and the graph submission** and explains how the build uses Graph Sharding |
+| Form | `https://openserv.typeform.com/to/jPamvEJA` |
+
+## The Expansion Round X thread
+
+**Do not post until all three scenarios have run and `docs/runs/expansion/` holds their
+manifests.** The images are part of the requirement: the first post must carry a
+screenshot of the console canvas (the three graphs, their steps and the pinned models),
+and a second image of the graph list with the three `gr_…` ids visible. The receipts post
+carries the three proof screenshots.
+
+**Root (212 characters):**
+
+> @openservai Capsule, now with Graph Sharding.
+>
+> One purchase, three graphs:
+> • intent → GPT-6-Luna
+> • offer gate → Jev
+> • delivery → Claude Sonnet 5.5
+>
+> The graphs classify. Code holds the money.
+>
+> Console + receipts ↓
+
+**Reply 1 — the offer decision (269 characters):**
+
+> Edition 02 recorded the Passport's refusals. Expansion moves the decision upstream.
+>
+> Before signing, Capsule reads the 402, checks amount, asset, network and payTo in
+> code. The offer graph then answers one question: does it answer the fact?
+>
+> No → BLOCK, before signing.
+
+**Reply 2 — the delivery decision (262 characters):**
+
+> After payment, the delivery graph sees only the fact, the promise and the paid body.
+>
+> A 200 is not delivery. We paid $0.001 for /v1/partial. It returned null price, null
+> as-of. Graph: not_delivered. Code: HALT. The run stops.
+>
+> Real USDC. Labeled fault injection.
+
+**Reply 3 — the sharding boundary (271 characters):**
+
+> What each graph does not see is the point:
+> • intent: no offers, prices or budget
+> • offer: no task, budget or other merchants
+> • delivery: no task, no signing key, no next purchase
+>
+> Code does the 402 parse, money rules, signing, hashing, halt. Graphs only classify
+> meaning.
+
+**Reply 4 — the evidence (279 characters):**
+
+> Evidence, not screenshots:
+> A ALLOW — $0.02 paid, confirmed, delivered
+> B BLOCK — $0.02 affordable offer refused before signing
+> C HALT — $0.001 paid, no data, run stopped
+>
+> Logs, receipts, proof: docs/runs/expansion
+> https://capsule-phi-blond.vercel.app
+> #SERVHackathon #GraphSharding
+
+## Expansion Round checklist
+
+- [ ] Three graphs created in `console.openserv.ai`; `gr_` ids in `.env`.
+- [ ] `npm run demo:check` passes against the live merchant.
+- [ ] `npm run demo:expansion -- --fresh` passes A, B and C.
+- [ ] Each `docs/runs/expansion/<scenario>/manifest.json` says `status: passed`.
+- [ ] The live merchant serves `/v1/partial` with a $0.001 402 (verified 2026-12-12).
+- [ ] Console canvas screenshot and graph-list screenshot captured.
+- [ ] Three receipt/proof screenshots captured.
+- [ ] Thread posted, tagging `@openservai`.
+- [ ] Form opened, fields read, and the post URL pasted.
+
+---
+
+# Edition 02 pack (filed November 2026)
+
+Everything the form asked for, ready to paste. 21 fields, 12 required. **You publish
 the X post and submit the form: I do not.**
 
 > **Timing.** The stated deadline was **Nov 15, 2026, 23:59 UTC**, and it has passed.

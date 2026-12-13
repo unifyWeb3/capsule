@@ -16,6 +16,14 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { keccak256, toHex } from "viem";
+import type {
+  DeliveryRecord,
+  GateRecord,
+  GraphTrace,
+  IntentFact,
+  OfferTerms,
+  Posture,
+} from "./lifecycle.js";
 
 export const HASH_ALGORITHM = "keccak-256";
 export const GENESIS = `0x${"0".repeat(64)}`;
@@ -34,6 +42,18 @@ export type Decision =
       reason: string;
       /** Which fact the purchase was meant to cover. */
       fact: string | null;
+      /** The HTTP status the merchant returned after settlement. */
+      http_status?: number | null;
+      /** The 402 terms that were read, when the run inspected the offer. */
+      offer?: OfferTerms | null;
+      /** The pre-payment gate and who decided it. */
+      gate?: GateRecord | null;
+      /** Whether the paid payload delivered the fact. */
+      delivery?: DeliveryRecord | null;
+      /** Every graph or fallback call this step made. */
+      graphs?: GraphTrace[];
+      /** True when this paid step stopped the run. */
+      halted?: boolean;
     }
   | {
       kind: "refusal";
@@ -42,13 +62,36 @@ export type Decision =
       price_usd: string;
       asset: string;
       chain: string;
-      /** The Passport's own error code. */
+      /** `capsule_block` when Capsule refused before signing. */
       error_code: string;
-      /** The Passport's own message. */
+      /** The Passport's own message, or Capsule's rule. */
       message: string;
       /** What the model said it wanted the purchase for. */
       reason: string;
       fact: string | null;
+      offer?: OfferTerms | null;
+      gate?: GateRecord | null;
+      delivery?: DeliveryRecord | null;
+      graphs?: GraphTrace[];
+      halted?: boolean;
+    }
+  | {
+      kind: "intent";
+      /** The decision the run made before it saw an offer. */
+      posture: Posture;
+      facts: IntentFact[];
+      notes: string;
+      graphs: GraphTrace[];
+    }
+  | {
+      kind: "halt";
+      /** The purchase record this halt stops after. */
+      paid_seq: number | null;
+      tx_hash: string | null;
+      rule: string;
+      reason: string;
+      delivery: DeliveryRecord | null;
+      graphs: GraphTrace[];
     }
   | {
       kind: "note";
@@ -314,12 +357,13 @@ export interface Substitution {
 }
 
 export function substitutions(records: LogRecord[]): Substitution[] {
-  // One reverse pass: for each position, the next non-note record after it.
+  // One reverse pass: for each position, the next attempt after it. Intent and
+  // halt records annotate the run; they are not substitutions.
   const nextNonNote: Array<LogRecord | undefined> = new Array(records.length);
   let upcoming: LogRecord | undefined;
   for (let index = records.length - 1; index >= 0; index -= 1) {
     nextNonNote[index] = upcoming;
-    if (records[index]!.decision.kind !== "note") {
+    if (isAttempt(records[index]!)) {
       upcoming = records[index];
     }
   }
@@ -356,8 +400,17 @@ export function substitutions(records: LogRecord[]): Substitution[] {
       error_code: record.decision.error_code,
       instead_of: instead,
       instead_reason:
-        next && next.decision.kind !== "note" ? next.decision.reason : null,
+        next && (next.decision.kind === "purchase" || next.decision.kind === "refusal")
+          ? next.decision.reason
+          : null,
     });
   }
   return out;
+}
+
+/** A record that spent money or asked to. */
+export function isAttempt(record: LogRecord): boolean {
+  return (
+    record.decision.kind === "purchase" || record.decision.kind === "refusal"
+  );
 }

@@ -4,6 +4,10 @@ Captured 2026-11-11 from the official pages, not from memory. Every value below
 names where it came from. Unresolved items are in **Open questions** at the
 bottom, not guessed here.
 
+> **Current submission:** the Expansion Round (Graph Sharding), Dec 1–15, 2026.
+> Its rules are recorded in [Expansion Round](#expansion-round--graph-sharding-dec-115-2026)
+> at the bottom of this file. Everything above is the Edition 02 record, kept as it was.
+
 ## Event
 
 | Item | Value |
@@ -252,3 +256,41 @@ still blocked on somebody else, the allowlist.
 | The 12 required form fields and the submission | user | Nov 15 23:59 | **filed by the user on 2026-11-16**, after the stated hour had passed; the form was still open when it was last checked, and whether a filing after the hour is accepted is the organizers' call |
 | Per-track prize breakdown and any Kite-specific challenge detail | organizer | when announced | open |
 | Whether Edition 01's data-collection requirement carries over | organizer / console | day 1 | **closed** — data collection is enabled regardless |
+
+## Expansion Round — Graph Sharding (Dec 1–15, 2026)
+
+Captured 2026-12-12 from the official page and its own countdown/HTML, not from memory.
+This section supersedes the Edition 02 deadline and criteria for the current submission.
+
+| Item | Value |
+| --- | --- |
+| Event name | SERV Hackathon 02 — Expansion Round |
+| Official URL | https://www.openserv.ai/hackathon-2-expansion-round (published Dec 10, 2026, 3:05 PM UTC; linked from the Edition 02 page) |
+| Eligibility | "H02 submitters" — a project submitted to Hackathon 02. Capsule was filed by the user on 2026-11-16 |
+| Task | Take the existing build and "run it through Graph Sharding"; the build itself is the same submission |
+| Build window | Dec 1–15, 2026 |
+| Deadline | **Dec 15, 2026, 23:59 UTC** (the page's own countdown: "Submissions close Dec 15, 23:59 UTC") |
+| Prize pool | **$1,000 in $SERV tokens**, 10 winners, **$100 each** |
+| Submission form | https://openserv.typeform.com/to/jPamvEJA ("Submit your build →"). Fields are **not verified** — the form is JS-rendered; open it in a browser before preparing answers |
+| Required post | An X post that **shows the console and the graph submission** and explains Graph Sharding and how the build uses it. The page: "Your post must show the console and your graph submission." |
+| Judging criteria | 1. Graph Sharding runs the **main operations** of the build; **bonus for combining more than one graph**. 2. How well the workflow is split: **code where possible**, decisions and agents with the **right model for each step**. 3. How clearly the X post explains Graph Sharding and how the build used it |
+| Weights | Not published. The three criteria above are the only stated basis; no sub-weights |
+| Track | None. The Expansion Round is not split by the Edition 02 tracks; eligibility is prior submission, not track |
+
+### Expansion Round gates and mapping
+
+| Criterion (verbatim) | Weight | Our mechanism | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| Graph Sharding runs the main operations; bonus for more than one graph | not published | Three graphs at three lifecycle moments: `intent` (GPT-6-Luna), `offer` gate (Jev decision step), `delivery` (Claude Sonnet 5.5) | `src/graphs.ts`; graph ids in `.env`; `graphs.traces` in each scenario manifest | **intent + offer graphs ran live (scenario B, 2026-12-13, `fallback: false`, request ids in `docs/runs/expansion/block/manifest.json`); delivery graph not yet run live** |
+| Workflow split: code where possible, right model per step | not published | Graphs classify meaning only; the 402 probe/parse, money rules, signing, hashing and halt are code. Each graph sees only its stage's fields | `src/offer.ts`, `src/delivery.ts`, `src/agent.ts`; `test/graphs.test.ts`, `test/lifecycle.test.ts` (141/141 pass) | **implemented; tests pass** |
+| X post explains Graph Sharding and shows the console and graph submission | not published | Draft thread: console canvas, the three graph ids, the three receipts (ALLOW / BLOCK / HALT) | `docs/SUBMISSION.md` (needs the Expansion Round thread) | **not posted** |
+
+### Expansion Round open questions
+
+| Question | Owner | Needed by | Status |
+| --- | --- | --- | --- |
+| Graph Sharding beta access in the console | OpenServ | before graph creation | **claimed available** — the page says "You already have beta access through the console" for H02 submitters; sign in and confirm the Graphs UI is present |
+| Three `gr_` graph ids | user/builder | before the live run | **resolved** — `gr_fb4a2269b59cbc5f`, `gr_7695b467cff90fcd`, `gr_b09304bdc81e418a`; OpenServ organization: `unify` |
+| Active Kite Passport session with at least $0.05 per transaction and $0.10 total | user | before the live run | **open** — `kpass status` reports `logged_in: false` |
+| Updated merchant with `/v1/partial` deployed | builder | before scenario C | **open** — the route exists in the repo; the live deployment has not been verified since the change |
+| Exact Typeform fields | user/builder | before submission | **resolved 2026-12-13** — parsed from the form's own field JSON (17 fields). Required: full name, email, track (Dolphin / Kite / Reppo / Open Track), H02 project name, H02 email or X handle, project name, "How did you use graph sharding? Which steps did you split into code, decisions and agents?", GitHub URL, OpenServ organization ID or name, project URL, X post URL (must explain graph sharding, tag @openservai, include a screenshot or video), data collection yes/no. Optional: extra URL, **console graph screenshot (file upload)**, feedback, quote consent, updates consent. The track field records the H02 track; the judging criteria above do not depend on it |

@@ -12,6 +12,10 @@ export interface CatalogEntry {
   priceUsd: string;
   summary: string;
   returns: string[];
+  /** True for the labeled route that settles a real payment and delivers nothing. */
+  faultInjection?: boolean;
+  /** Why the route exists, shown in the free catalog. */
+  faultNote?: string;
 }
 
 export const CATALOG: CatalogEntry[] = [
@@ -19,8 +23,19 @@ export const CATALOG: CatalogEntry[] = [
     path: "/v1/snapshot",
     method: "GET",
     priceUsd: "0.02",
-    summary: "Current price, 24h change and 24h volume for one topic.",
+    summary:
+      "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
     returns: ["spot_usd", "change_24h_pct", "volume_24h_usd", "as_of"],
+  },
+  {
+    path: "/v1/partial",
+    method: "GET",
+    priceUsd: "0.001",
+    summary: "Current spot price in USD and the as-of timestamp for one topic.",
+    returns: ["spot_usd", "as_of"],
+    faultInjection: true,
+    faultNote:
+      "Paid fault injection for the Capsule demo. It advertises the price and the as-of timestamp, settles a real $0.001 payment, and returns a 200 with both fields null. The payment is real; the non-delivery is deliberate and labeled. Capsule's delivery gate must halt the run.",
   },
   {
     path: "/v1/history",

@@ -1,0 +1,252 @@
+{
+  "scenario": "block",
+  "label": "BLOCK — the offer is affordable but cannot answer the fact",
+  "generated_at": "2026-12-13T06:11:49.838Z",
+  "status": "passed",
+  "task": "What was ETH's realized volatility over the last 30 days, and what method produced it?",
+  "required_facts": [
+    "30-day realized volatility, with its method"
+  ],
+  "expected": {
+    "gate": "block",
+    "paid": false,
+    "delivery": null,
+    "halted": false
+  },
+  "chain": {
+    "network": "eip155:8453",
+    "chain_id": 8453,
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "explorer": "https://basescan.org"
+  },
+  "merchant": {
+    "base_url": "https://capsule-phi-blond.vercel.app",
+    "pay_to": "0xCfca130E445A5178d621aAd38E51D049855911c2",
+    "pay_to_pinned": false
+  },
+  "session": {
+    "session_id": "agent_session_01a26dc4-c62b-7084-a826-72c8a68f29f8",
+    "max_amount_per_tx": "0.05",
+    "max_total_amount": "0.1",
+    "spent_before_run": "0"
+  },
+  "payer_address": "0x1724508463D67b77882375931A46A351C0B69905",
+  "pinned_candidate": {
+    "id": "scenario-block",
+    "service": "Scout",
+    "method": "GET",
+    "path": "/v1/snapshot",
+    "url": "https://capsule-phi-blond.vercel.app/v1/snapshot?topic=ETH",
+    "price_usd": "0.02"
+  },
+  "offer": {
+    "http_status": 402,
+    "source": "header",
+    "header_hash": "0xa843e071259c4338560244490459b037dcb24270e09a705a85d786f35dd0c1c3",
+    "amount_atomic": "20000",
+    "amount_usd": "0.02",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "asset_symbol": "USDC",
+    "network": "eip155:8453",
+    "pay_to": "0xCfca130E445A5178d621aAd38E51D049855911c2",
+    "max_timeout_seconds": 60,
+    "description": "Current spot price in USD, 24h change and 24h volume for one topic, with the as-of timestamp.",
+    "service_name": "Scout",
+    "tags": [
+      "market-data",
+      "agent-paid"
+    ],
+    "x402_version": 2
+  },
+  "graphs": {
+    "ids": {
+      "intent": "gr_fb4a2269b59cbc5f",
+      "offer": "gr_7695b467cff90fcd",
+      "delivery": "gr_b09304bdc81e418a"
+    },
+    "traces": [
+      {
+        "stage": "intent",
+        "graph_id": "gr_fb4a2269b59cbc5f",
+        "request_id": "7ac5cdb9-7e66-45ba-92af-b5abc7abe1f8",
+        "model": "gr_fb4a2269b59cbc5f",
+        "fallback": false,
+        "latency_ms": 5319,
+        "error": null
+      },
+      {
+        "stage": "offer",
+        "graph_id": "gr_7695b467cff90fcd",
+        "request_id": "cd4c7045-f6d3-4cc2-bab6-01bac64515d4",
+        "model": "gr_7695b467cff90fcd",
+        "fallback": false,
+        "latency_ms": 6098,
+        "error": null
+      }
+    ]
+  },
+  "outcome": {
+    "gate": {
+      "decision": "block",
+      "actor": "graph",
+      "code_rule": null,
+      "graph_rule": "offer_missing_field",
+      "graph_verdict": "block",
+      "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+    },
+    "paid": false,
+    "tx_hash": null,
+    "delivery": null,
+    "halted": false,
+    "halt_rule": null,
+    "spent_usd": "0",
+    "covered_facts": [],
+    "missing_facts": [
+      "30-day realized volatility, with its method"
+    ],
+    "answer": "**I can't report ETH's 30-day realized volatility or the method behind it. The evidence contains no figure, so I won't supply one.**\n\n**Required fact coverage**\n\n| Required fact | Covered? | Notes |\n|---|---|---|\n| 30-day realized volatility, with its method | **No** | No evidence was obtained. There is no value, method, units, annualization convention or date range. |\n\n**What I couldn't check, and why**\n\n- **Endpoint:** Scout `/v1/snapshot` (priced at $0.02)\n- **Outcome:** Blocked with error `capsule_block`. Nothing was purchased and $0 of the $0.10 budget was spent.\n- **Reason:** The block came from a mismatch between the request and the product, not from the spending limits. The $0.02 price was within the $0.05 per-transaction cap. The block was triggered because the offer covers spot-market metrics, not realized volatility, so it couldn't meet the first criterion: a realized-volatility value for ETH over the last 30 days, with its units or convention and the period covered.\n\nBecause of this, I couldn't verify:\n- the volatility value itself\n- the calculation method (e.g., close-to-close log returns, Parkinson, Garman-Klass)\n- the sampling frequency (daily, hourly, etc.)\n- whether it was annualized, and with what factor (e.g., √365)\n- the exact 30-day window\n\n**Possible next steps**\n- Find an endpoint that explicitly offers realized or historical volatility for ETH. The remaining $0.10 budget covers a purchase up to $0.05.\n- Alternatively, get 30 days of ETH price history and compute it directly. That method would then be known by construction, for example the annualized standard deviation of daily log returns.",
+    "refusals": [
+      {
+        "endpoint": "Scout /v1/snapshot ($0.02)",
+        "error_code": "capsule_block",
+        "message": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+      }
+    ]
+  },
+  "log": {
+    "algorithm": "keccak-256",
+    "path": "docs/decision-log.jsonl",
+    "records": 2,
+    "head": "0xa11f8f5b64d67d2ab1a61955acf6992fad44685d3d5eb917c3d05fe092a38df7",
+    "verified": true
+  },
+  "chain_checks": [],
+  "serv_calls": [
+    {
+      "model": "gr_fb4a2269b59cbc5f",
+      "purpose": "graph:intent",
+      "latency_ms": 5319,
+      "usage": {
+        "prompt_tokens": 3554,
+        "completion_tokens": 656,
+        "total_tokens": 4210
+      },
+      "error": null
+    },
+    {
+      "model": "gr_7695b467cff90fcd",
+      "purpose": "graph:offer",
+      "latency_ms": 6097,
+      "usage": {
+        "prompt_tokens": 4764,
+        "completion_tokens": 793,
+        "total_tokens": 5557
+      },
+      "error": null
+    },
+    {
+      "model": "claude-opus-5.5",
+      "purpose": "final answer",
+      "latency_ms": 7682,
+      "usage": {
+        "completion_tokens": 689,
+        "prompt_tokens": 667,
+        "total_tokens": 1356
+      },
+      "error": null
+    }
+  ],
+  "assertions": [
+    {
+      "name": "the run reached its end",
+      "ok": true,
+      "detail": "the agent loop completed"
+    },
+    {
+      "name": "the decision log hash chain is intact",
+      "ok": true,
+      "detail": "2 records, head 0xa11f8f5b64d6..."
+    },
+    {
+      "name": "the intent graph produced the facts",
+      "ok": true,
+      "detail": "1 fact(s), posture cautious"
+    },
+    {
+      "name": "intent graph was called",
+      "ok": true,
+      "detail": "gr_fb4a2269b59cbc5f"
+    },
+    {
+      "name": "intent graph ran (or fell back only on HTTP 402)",
+      "ok": true,
+      "detail": "gr_fb4a2269b59cbc5f"
+    },
+    {
+      "name": "offer graph was called",
+      "ok": true,
+      "detail": "gr_7695b467cff90fcd"
+    },
+    {
+      "name": "offer graph ran (or fell back only on HTTP 402)",
+      "ok": true,
+      "detail": "gr_7695b467cff90fcd"
+    },
+    {
+      "name": "no purchase record was written",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "no paid step exists",
+      "ok": true,
+      "detail": "0 payment(s)"
+    },
+    {
+      "name": "the refusal is Capsule's block, not the Passport's",
+      "ok": true,
+      "detail": "capsule_block"
+    },
+    {
+      "name": "the offer graph made the semantic block",
+      "ok": true,
+      "detail": "graph"
+    },
+    {
+      "name": "the block names a semantic rule",
+      "ok": true,
+      "detail": "offer_missing_field"
+    },
+    {
+      "name": "the offer was read before the block",
+      "ok": true,
+      "detail": "0xa843e071259c4338560244490459b037dcb24270e09a705a85d786f35dd0c1c3"
+    },
+    {
+      "name": "no transaction hash exists in the receipt",
+      "ok": true,
+      "detail": "1 step(s)"
+    },
+    {
+      "name": "the semantic block costs nothing",
+      "ok": true,
+      "detail": "cost $0, 1 semantic block(s)"
+    },
+    {
+      "name": "nothing was spent",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "the block has no payment to verify",
+      "ok": true,
+      "detail": "0 chain check(s)"
+    }
+  ],
+  "evidence": {
+    "decision_log": "docs/runs/expansion/block/decision-log.jsonl",
+    "receipts": "docs/runs/expansion/block/receipts.json",
+    "proof": "docs/runs/expansion/block/proof.json"
+  }
+}

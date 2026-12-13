@@ -189,6 +189,21 @@ export class Kpass {
     return wallet?.address ?? parsed?.wallets?.[0]?.address ?? null;
   }
 
+  /** The on-chain balance of one asset on one chain, as a decimal string. */
+  async walletBalance(chain = "base", asset = "USDC"): Promise<string | null> {
+    const { stdout } = await this.run(["wallet", "balance", "--output", "json"]);
+    const parsed = parseJson(stdout) as {
+      assets?: Array<{
+        asset?: string;
+        total?: string;
+        chains?: Array<{ chain?: string; amount?: string }>;
+      }>;
+    };
+    const row = (parsed?.assets ?? []).find((item) => item.asset === asset);
+    const onChain = (row?.chains ?? []).find((item) => item.chain === chain);
+    return onChain?.amount ?? null;
+  }
+
   /**
    * The payments this account has made, read from the CLI's own activity log.
    *

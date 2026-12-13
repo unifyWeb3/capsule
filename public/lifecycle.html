@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Capsule: the lifecycle</title>
+    <meta
+      name="description"
+      content="One purchase, three moments, three SERV graphs. The offer is read before the money moves and the delivery after, and code decides. Recorded runs, with the ones that have not run marked as such."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Capsule" />
+    <meta property="og:title" content="Capsule: the lifecycle" />
+    <meta property="og:description" content="One purchase, three moments, three SERV graphs. The offer is read before the money moves and the delivery after, and code decides. Recorded runs, with the ones that have not run marked as such." />
+    <meta property="og:url" content="https://capsule-phi-blond.vercel.app/lifecycle" />
+    <meta name="twitter:title" content="Capsule: the lifecycle" />
+    <meta name="twitter:description" content="One purchase, three moments, three SERV graphs. The offer is read before the money moves and the delivery after, and code decides. Recorded runs, with the ones that have not run marked as such." />
+    <link rel="canonical" href="https://capsule-phi-blond.vercel.app/lifecycle" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:image" content="https://capsule-phi-blond.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Capsule mark: a pill capsule in two tones of teal." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://capsule-phi-blond.vercel.app/og.png" />
+    <meta name="twitter:image:alt" content="The Capsule mark: a pill capsule in two tones of teal." />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <a class="skip" href="#scenarios">Skip to the scenarios</a>
+        <div class="upbar">
+      <div class="upbar-inner">
+        <span class="upbar-tag">SERV Hackathon 02 · Kite track</span>
+        <span class="upbar-right">
+          <span class="upbar-item"><i class="dot dot-verified" aria-hidden="true"></i>Record signed</span>
+          <span class="upbar-item">Base mainnet · USDC</span>
+          <a class="upbar-link" href="https://github.com/unifyWeb3/capsule" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </span>
+      </div>
+    </div>
+    <div class="shell">
+      <header>
+        <div class="head-top">
+          <span class="wordmark">
+          <img src="/logo.svg" width="26" height="26" alt="Capsule logo" />
+          Capsule
+        </span>
+                <nav class="site-nav" aria-label="Site">
+          <a href="/">Record</a>
+          <a href="/cost">Limit cost</a>
+          <a href="/runs">Runs</a>
+          <a href="/replay">Replay</a>
+          <a href="/lifecycle" aria-current="page">Lifecycle</a>
+          <a href="/docs/security-model">Security model</a>
+        </nav>
+        <a class="nav-cta" href="/verify">Verify your log <span aria-hidden="true">→</span></a>
+        </div>
+        <h1>
+          Decided <span class="accent">before</span> the money moves.
+        </h1>
+        <p class="standfirst">
+          One purchase passes three moments: before payment, at payment, after delivery. Three
+          SERV graphs read what an offer and a response <em>say</em>. Code decides whether money
+          moves, and the receipt records which of the two decided.
+        </p>
+        <p class="proof-strip" id="lifecycle-strip" aria-label="What the record holds">
+          <span class="proof-item"><i class="dot dot-settled" aria-hidden="true"></i>ALLOW: bought, and it delivered</span>
+          <span class="proof-item"><i class="dot dot-refused" aria-hidden="true"></i>BLOCK: refused before payment</span>
+          <span class="proof-item"><i class="dot dot-fault" aria-hidden="true"></i>HALT: paid, did not deliver, stopped</span>
+        </p>
+      </header>
+
+      <section id="scenarios" aria-labelledby="scenarios-h">
+        <h2 id="scenarios-h">The three scenarios</h2>
+        <p class="prose">Each card is one recorded run, read from its own receipts. A scenario that has not run says so.</p>
+        <div id="scenarios-body">
+          <div class="state"><p>Loading the scenarios…</p></div>
+        </div>
+      </section>
+
+      <section id="moments" aria-labelledby="moments-h">
+        <h2 id="moments-h">The same purchase, with and without the gates</h2>
+        <div id="moments-body"></div>
+      </section>
+
+      <section id="split" aria-labelledby="split-h">
+        <h2 id="split-h">What each part may see, and what it decides</h2>
+        <div class="split-table-wrap">
+          <table class="split-table">
+            <caption class="sr-only">Who decides at each step</caption>
+            <thead>
+              <tr><th scope="col">Step</th><th scope="col">Kind</th><th scope="col">Sees</th><th scope="col">Never sees</th><th scope="col">Decides</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Read the 402</th><td>code</td><td>the merchant's payment document</td><td>n/a</td><td>amount, asset, network, payee, timeout</td></tr>
+              <tr><th scope="row">Intent</th><td>graph</td><td>the task and the required facts</td><td>any offer or merchant</td><td>acceptance criteria per fact</td></tr>
+              <tr><th scope="row">Offer</th><td>graph</td><td>one fact and the offer's own description</td><td>the budget, the amount, the payee</td><td>whether the description covers the fact</td></tr>
+              <tr><th scope="row">Pay</th><td>code</td><td>the gate result and the session's caps</td><td>n/a</td><td>whether the cap allows it; signing by the Passport session</td></tr>
+              <tr><th scope="row">Delivery</th><td>graph</td><td>one fact and the response body</td><td>the task, the session, other merchants</td><td>whether the body kept the promise</td></tr>
+              <tr><th scope="row">Halt</th><td>code</td><td>the delivery verdict</td><td>n/a</td><td>stop the run, write the receipt</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="objections" aria-labelledby="objections-h">
+        <h2 id="objections-h">What this is not</h2>
+        <div id="objections-body"></div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <span class="wordmark wordmark-light"><img src="/logo.svg" width="22" height="22" alt="Capsule logo" />Capsule</span>
+          <p class="footer-tag">The record of what an agent did with your money.</p>
+          <p class="footer-note">Each run's own page carries the chain checks.</p>
+        </div>
+        <nav class="footer-col" aria-label="Product">
+          <h3>Product</h3>
+          <a href="/">The record</a>
+          <a href="/runs">The runs</a>
+          <a href="/replay">Replay</a>
+          <a href="/lifecycle">Lifecycle</a>
+          <a href="/verify">Verify your log</a>
+          <a href="/components">The components</a>
+        </nav>
+        <nav class="footer-col" aria-label="Docs">
+          <h3>Docs</h3>
+          <a href="/docs/security-model">Security model</a>
+          <a href="/docs/format">The log format</a>
+          <a href="https://github.com/unifyWeb3/capsule/blob/main/docs/ENGINEERING-REVIEW.md" rel="noreferrer">Engineering review</a>
+          <a href="https://github.com/unifyWeb3/capsule/blob/main/docs/ARCHITECTURE.md" rel="noreferrer">Architecture</a>
+        </nav>
+        <nav class="footer-col" aria-label="Elsewhere">
+          <h3>Elsewhere</h3>
+          <a href="https://github.com/unifyWeb3/capsule" rel="noreferrer">GitHub</a>
+          <a href="/proof.json">/proof.json</a>
+          <a href="/decision-log.jsonl">/decision-log.jsonl</a>
+          <a href="/examples/foreign-log.jsonl">Foreign log example</a>
+          <a href="https://docs.gokite.ai/passport" rel="noreferrer">Kite Passport</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 unifyWeb3 · MIT</span>
+        <span>Built with SERV Reasoning and Kite Agent Passport</span>
+        <a href="https://capsule-phi-blond.vercel.app" rel="noreferrer">capsule-phi-blond.vercel.app</a>
+      </div>
+    </footer>
+
+
+    <script type="module" src="/lifecycle.js"></script>
+  </body>
+</html>

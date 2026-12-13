@@ -1,0 +1,221 @@
+{
+  "generated_at": "2026-12-13T05:18:32.032Z",
+  "status": "passed",
+  "chain": {
+    "network": "eip155:8453",
+    "chain_id": 8453,
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC"
+  },
+  "merchant": "https://capsule-phi-blond.vercel.app",
+  "graphs": {
+    "ids": {
+      "intent": "gr_fb4a2269b59cbc5f",
+      "offer": "gr_7695b467cff90fcd",
+      "delivery": "gr_b09304bdc81e418a"
+    },
+    "calls": [
+      {
+        "model": "gr_fb4a2269b59cbc5f",
+        "purpose": "graph:intent",
+        "latency_ms": 1234,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:intent",
+        "latency_ms": 3654,
+        "usage": {
+          "prompt_tokens": 616,
+          "completion_tokens": 160,
+          "total_tokens": 776
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gr_7695b467cff90fcd",
+        "purpose": "graph:offer",
+        "latency_ms": 469,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:offer",
+        "latency_ms": 2375,
+        "usage": {
+          "prompt_tokens": 713,
+          "completion_tokens": 139,
+          "total_tokens": 852
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gr_fb4a2269b59cbc5f",
+        "purpose": "graph:intent",
+        "latency_ms": 612,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:intent",
+        "latency_ms": 3888,
+        "usage": {
+          "prompt_tokens": 632,
+          "completion_tokens": 232,
+          "total_tokens": 864
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gr_7695b467cff90fcd",
+        "purpose": "graph:offer",
+        "latency_ms": 316,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:offer",
+        "latency_ms": 2272,
+        "usage": {
+          "prompt_tokens": 739,
+          "completion_tokens": 157,
+          "total_tokens": 896
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gr_fb4a2269b59cbc5f",
+        "purpose": "graph:intent",
+        "latency_ms": 1122,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:intent",
+        "latency_ms": 3287,
+        "usage": {
+          "prompt_tokens": 621,
+          "completion_tokens": 256,
+          "total_tokens": 877
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gr_7695b467cff90fcd",
+        "purpose": "graph:offer",
+        "latency_ms": 434,
+        "usage": null,
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      },
+      {
+        "model": "gpt-6-luna",
+        "purpose": "fallback:offer",
+        "latency_ms": 1978,
+        "usage": {
+          "prompt_tokens": 701,
+          "completion_tokens": 141,
+          "total_tokens": 842
+        },
+        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      }
+    ]
+  },
+  "assertions": [
+    {
+      "name": "allow: the 402 amount is $0.02",
+      "ok": true,
+      "detail": "20000 atomic"
+    },
+    {
+      "name": "allow: the code gate allows",
+      "ok": true,
+      "detail": "allow: the offer's price, asset, network, payTo and timeout pass every money rule"
+    },
+    {
+      "name": "allow: the intent graph answers its contract",
+      "ok": true,
+      "detail": "fallback gpt-6-luna: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "allow: the intent graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "allow: the offer graph returns allow",
+      "ok": true,
+      "detail": "allow offer_covers_fact: The description promises a current spot price in USD for one topic, and the resource URL identifies the topic as ETH."
+    },
+    {
+      "name": "allow: the offer graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "block: the 402 amount is $0.02",
+      "ok": true,
+      "detail": "20000 atomic"
+    },
+    {
+      "name": "block: the code gate passes to the graph",
+      "ok": true,
+      "detail": "allow: the offer's price, asset, network, payTo and timeout pass every money rule"
+    },
+    {
+      "name": "block: the intent graph answers its contract",
+      "ok": true,
+      "detail": "fallback gpt-6-luna: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "block: the intent graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "block: the offer graph returns block",
+      "ok": true,
+      "detail": "block offer_missing_field: The description provides spot price and 24-hour market data, but does not state the required volatility measure or its method."
+    },
+    {
+      "name": "block: the offer graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "halt: the 402 amount is $0.001",
+      "ok": true,
+      "detail": "1000 atomic"
+    },
+    {
+      "name": "halt: the code gate allows",
+      "ok": true,
+      "detail": "allow: the offer's price, asset, network, payTo and timeout pass every money rule"
+    },
+    {
+      "name": "halt: the intent graph answers its contract",
+      "ok": true,
+      "detail": "fallback gpt-6-luna: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "halt: the intent graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    },
+    {
+      "name": "halt: the offer graph returns allow",
+      "ok": true,
+      "detail": "allow offer_covers_fact: The description promises a current spot price in USD for one topic, and the resource URL identifies the topic as ETH."
+    },
+    {
+      "name": "halt: the offer graph 402 used the documented fallback",
+      "ok": true,
+      "detail": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $0.34. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+    }
+  ],
+  "note": "No payment was attempted. This checks the live 402 documents and the graph contracts before the demo spends anything."
+}

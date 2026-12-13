@@ -36,6 +36,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://capsule-phi-blond.vercel.app/lifecycle</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://capsule-phi-blond.vercel.app/verify</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
