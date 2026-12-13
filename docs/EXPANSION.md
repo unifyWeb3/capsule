@@ -664,8 +664,10 @@ graph verdict and request id, the delivery verdict, and the halt.
 ## 8. The three scenarios
 
 The session for the demo: **$0.05 per transaction, $0.10 total.** Actual spend
-across A and C is **$0.021**; B spends nothing. The graph calls are billed to the
-OpenServ organization, not the Kite session.
+across A and C was planned at **$0.021** against Capsule's own merchant; B spends
+nothing. **That figure is superseded by section 13:** with ALLOW and HALT on
+catalog merchants they cost $0.001 each, **$0.002** in all. The graph calls are
+billed to the OpenServ organization, not the Kite session.
 
 ### A — ALLOW
 
@@ -854,7 +856,8 @@ evidence under `docs/runs/expansion/`.
 2. **`kpass` is logged out and has no active session.** The JWT is expired
    (`kpass status` says `logged_in: false`). Scenarios A and C need a live
    session with $0.05 per tx and $0.10 total, approved with a passkey. Actual
-   spend is about $0.021.
+   spend is about $0.021. **Superseded by section 13:** the account allowance
+   pays with no passkey, and the spend on catalog merchants is about $0.002.
 3. **The merchant deployment is done.** Redeployed 2026-12-13 to
    `https://capsule-phi-blond.vercel.app` (deployment
    `capsule-i3lwrvvru-oxunify.vercel.app`). The live 402 for `/v1/snapshot` now
@@ -893,3 +896,57 @@ is the evidence that the graph then stops it.
   payee or a limit.
 - `test/gate-route.test.ts`: input that is not a document is a 400, not a
   verdict; a caller is limited to 60 requests a minute.
+
+---
+
+## 13. Catalog merchants for ALLOW and HALT
+
+Added 2026-12-13. The Passport refused the payment to Capsule's own host
+(`payment_target_forbidden` / `host_not_in_executable_catalog`), so ALLOW and
+HALT cannot be bought from it unless Kite allowlists it. They are now defined
+against catalog merchants, chosen per scenario in `SCENARIO_DEFS`
+(`scripts/run-expansion.ts`); BLOCK never pays and keeps Capsule's own
+merchant, where its recorded evidence already is.
+
+| Scenario | Default merchant | Price | Why it fits |
+| --- | --- | --- | --- |
+| ALLOW | `agent402.tools` `/api/crypto-price?coins=ETH&currency=usd` | $0.001 | Its 402 states a checked live price in any quote currency |
+| BLOCK | Capsule's own `/v1/snapshot` | $0.02, never paid | Spot data; the task wants 30-day realized volatility |
+| HALT | `agent402.tools` `/api/price-coingecko?ids=capsule-no-such-coin` | $0.001 | Its 402 promises a price per coin id; the id does not exist |
+
+`EXPANSION_MERCHANTS=own|catalog` overrides the choice for all three.
+
+**Verified against the live merchants, free (`npm run demo:probe`, 2026-12-13):**
+both agent402 offers answer 402 at $0.001 USDC on Base (each lists 16 accepts;
+the parser selects the Base one), and the code gate allows them.
+
+**Not verified:** what `price-coingecko` returns for an unknown coin id. Its
+402 does not say. If it answers 200 with no price after charging, HALT runs as
+designed; if it answers 4xx, the run fails its payment check and nothing is
+charged. The first paid call is the test. The delivery graph may also judge the
+body `partial` rather than `not_delivered`; the scenario's posture is cautious,
+and a `partial` halts under it, but the scenario's recorded expectation is
+`not_delivered`, so a `partial` verdict would fail that one assertion and the
+evidence would say so.
+
+**Three defects found and fixed while preparing this, each with a test:**
+1. `resourceMatches` compared the full URL including the query, but live
+   catalog merchants state their resource at path level
+   (`/api/crypto-price`, no query). The code gate would have blocked every
+   ALLOW purchase as `offer_resource_mismatch`. Origin and path must still match
+   exactly; a path-level resource covers the probed query, and a resource that
+   states a query must match it, in any order (`test/offer.test.ts`).
+2. `kpass session list` is newest-first and includes expired sessions, and the
+   runner read the first entry as the current one. After the session lapsed it
+   would have picked the expired session. The picker now asks for active
+   sessions, prefers a dedicated session over the allowance, and reads the
+   allowance by its period figures rather than its lifetime total
+   (`test/kpass-session.test.ts`).
+3. The funds check used a fixed $0.021 for all three scenarios, which is wrong
+   for catalog prices and counted BLOCK's never-paid $0.02. It now sums the
+   price of the scenarios that pay.
+
+**How it pays:** with no dedicated session, the account allowance pays, with no
+passkey. Its per-call limit is its whole period ($0.60), so the gate enforces a
+tighter cap of the runner's own (`EXPANSION_PER_TX_CAP`, default $0.05) and the
+manifest records `cap_source: runner`.

@@ -4,6 +4,7 @@ import {
   evaluateOfferCode,
   parsePaymentRequired,
   probeOffer,
+  resourceMatches,
   type OfferExpectations,
 } from "../src/offer.js";
 import type { OfferTerms } from "../src/lifecycle.js";
@@ -218,4 +219,26 @@ test("probe: a 200 is not an offer and blocks as unreadable", async () => {
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test("offer: a path-level resource covers the query the buyer called (live catalog merchants state it this way)", () => {
+  const called = "https://agent402.tools/api/crypto-price?coins=ETH&currency=usd";
+  assert.equal(resourceMatches(called, "https://agent402.tools/api/crypto-price"), true);
+  assert.equal(resourceMatches(called, "https://agent402.tools/api/crypto-price/"), true);
+});
+
+test("offer: a resource that states a query must match the probed query, in any order", () => {
+  const called = "https://m.test/v1/snapshot?topic=ETH&unit=usd";
+  assert.equal(resourceMatches(called, "https://m.test/v1/snapshot?unit=usd&topic=ETH"), true);
+  assert.equal(resourceMatches(called, "https://m.test/v1/snapshot?topic=BTC&unit=usd"), false);
+  assert.equal(resourceMatches(called, "https://m.test/v1/snapshot?topic=ETH"), false);
+});
+
+test("offer: a different origin or path is a different resource, whatever the query says", () => {
+  const called = "https://agent402.tools/api/crypto-price?coins=ETH";
+  assert.equal(resourceMatches(called, "https://agent402.tools/api/crypto-orderbook"), false);
+  assert.equal(resourceMatches(called, "https://evil.example/api/crypto-price"), false);
+  assert.equal(resourceMatches(called, "http://agent402.tools/api/crypto-price"), false);
+  assert.equal(resourceMatches(called, "not a url"), false);
+  assert.equal(resourceMatches("also not a url", "https://agent402.tools/api/crypto-price"), false);
 });

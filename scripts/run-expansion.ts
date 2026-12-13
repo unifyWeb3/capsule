@@ -1,7 +1,7 @@
 /**
  * The three Expansion Round scenarios, as executable evidence.
  *
- *   ALLOW  a real $0.02 offer passes the code gate and the offer graph, settles,
+ *   ALLOW  a real offer passes the code gate and the offer graph, settles,
  *          and the delivery graph confirms the paid body.
  *   BLOCK  an affordable offer that cannot answer the fact is refused by the
  *          offer graph before any signature exists.
@@ -10,8 +10,11 @@
  *
  * Nothing here is a mock. The offers are live 402 challenges, the payments are
  * real USDC through the Kite Passport, the graph calls are real, and the proof
- * re-reads Base. The only scripted part is the merchant's `/v1/partial` route,
- * which is labeled as a fault injection in its catalog entry and README.
+ * re-reads Base. Which merchant each scenario buys from is set in SCENARIO_DEFS:
+ * ALLOW and HALT use catalog merchants the Passport pays by default, BLOCK
+ * keeps Capsule's own merchant because it never pays, and
+ * EXPANSION_MERCHANTS=own restores the original single-merchant setup, where
+ * the merchant's `/v1/partial` route is a labelled fault injection.
  *
  * `check` runs the same probes and graph stages without paying, so the graph
  * contracts can be tested before the demo spends anything.
@@ -62,57 +65,199 @@ const EVIDENCE_FILES = [
 
 type ScenarioId = "allow" | "block" | "halt";
 
+type MerchantMode = "own" | "catalog";
+
+/** A scenario once it has been pointed at one merchant. */
 interface Scenario {
   id: ScenarioId;
   label: string;
   task: string;
   fact: string;
+  mode: MerchantMode;
+  service: string;
+  /** The full URL the buyer calls. */
+  url: string;
   /** The paid path on the merchant. */
   path: string;
   price_usd: string;
+  /** What the merchant's own 402 says it sells, for the menu. */
+  summary: string;
   expects: {
     gate: "allow" | "block";
     paid: boolean;
     delivery: "delivered" | "not_delivered" | null;
     halted: boolean;
   };
+  /** Why this merchant, in the evidence's own words. */
+  note: string;
 }
 
-const SCENARIOS: Scenario[] = [
+/**
+ * A scenario before it is pointed anywhere.
+ *
+ * Capsule's own merchant is the original home of all three scenarios, but the
+ * Passport only pays hosts in Kite's executable catalog, and Capsule's host is
+ * not in it (`host_not_in_executable_catalog`). So ALLOW and HALT can also be
+ * bought from catalog merchants the Passport does pay. BLOCK never pays, so it
+ * keeps Capsule's own merchant by default, which is also where its recorded
+ * evidence already is.
+ */
+interface ScenarioDef {
+  id: ScenarioId;
+  label: string;
+  task: string;
+  fact: string;
+  expects: Scenario["expects"];
+  /** Which merchant the scenario uses unless EXPANSION_MERCHANTS says otherwise. */
+  default: MerchantMode;
+  own: { path: string; price_usd: string; note: string };
+  catalog: {
+    service: string;
+    url: string;
+    price_usd: string;
+    summary: string;
+    note: string;
+    /** The catalog merchant may need a different question than Capsule's own. */
+    task?: string;
+    fact?: string;
+  };
+}
+
+const SCENARIO_DEFS: ScenarioDef[] = [
   {
     id: "allow",
     label: "ALLOW — the offer covers the fact, the payment settles, the body delivers",
     task: "What is ETH trading at right now?",
     fact: "ETH spot price",
-    path: "/v1/snapshot",
-    price_usd: "0.02",
+    default: "catalog",
     expects: { gate: "allow", paid: true, delivery: "delivered", halted: false },
+    own: {
+      path: "/v1/snapshot",
+      price_usd: "0.02",
+      note: "Capsule's own merchant. The Passport refuses this host unless it is allowlisted.",
+    },
+    catalog: {
+      service: "Agent402 Tools",
+      url: "https://agent402.tools/api/crypto-price?coins=ETH&currency=usd",
+      price_usd: "0.001",
+      summary:
+        "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source, and the 24h move.",
+      note: "A merchant in Kite's executable catalog. Its own 402 states a checked live price in any quote currency.",
+    },
   },
   {
     id: "block",
     label: "BLOCK — the offer is affordable but cannot answer the fact",
     task: "What was ETH's realized volatility over the last 30 days, and what method produced it?",
     fact: "30-day realized volatility, with its method",
-    path: "/v1/snapshot",
-    price_usd: "0.02",
+    default: "own",
     expects: { gate: "block", paid: false, delivery: null, halted: false },
+    own: {
+      path: "/v1/snapshot",
+      price_usd: "0.02",
+      note: "Capsule's own merchant. The scenario never pays, so the Passport's allowlist does not apply.",
+    },
+    catalog: {
+      service: "Otto AI",
+      url: "https://x402.ottoai.services/base-ecosystem-news",
+      price_usd: "0.001",
+      summary:
+        "Base-chain ecosystem news for Base-native agents: up to 12 Base-scoped headlines from the last 48 hours, each with a permalink and timestamp.",
+      note: "A catalog merchant whose 402 sells news, not volatility. The scenario never pays.",
+    },
   },
   {
     id: "halt",
     label: "HALT — the merchant was paid and returned no data",
     task: "Give me a cautious read of what ETH is trading at right now.",
     fact: "ETH spot price",
-    path: "/v1/partial",
-    price_usd: "0.001",
+    default: "catalog",
     expects: { gate: "allow", paid: true, delivery: "not_delivered", halted: true },
+    own: {
+      path: "/v1/partial",
+      price_usd: "0.001",
+      note: "Capsule's own labelled fault-injection route: it takes the payment and returns a 200 with null fields.",
+    },
+    catalog: {
+      service: "Agent402 Tools",
+      url: "https://agent402.tools/api/price-coingecko?ids=capsule-no-such-coin",
+      price_usd: "0.001",
+      summary:
+        "Checked live spot price for up to 25 coins by coin id, one row per id in the order asked: price, last-updated time, age, staleness and agreement.",
+      note:
+        "A catalog merchant asked for a coin id that does not exist. Its 402 does not say what it returns for an unknown id, so whether it charges and answers without a price is unverified until the first paid call; if it refuses with a 4xx the run fails its payment check and nothing is charged.",
+      task: "Give me a cautious read of what the coin with id capsule-no-such-coin is trading at right now.",
+      fact: "spot price of the coin capsule-no-such-coin",
+    },
   },
 ];
+
+/** Points one definition at one merchant. */
+function resolveScenario(
+  def: ScenarioDef,
+  mode: MerchantMode,
+  baseUrl: string,
+): Scenario {
+  if (mode === "catalog") {
+    const target = def.catalog;
+    return {
+      id: def.id,
+      label: def.label,
+      task: target.task ?? def.task,
+      fact: target.fact ?? def.fact,
+      mode,
+      service: target.service,
+      url: target.url,
+      path: new URL(target.url).pathname,
+      price_usd: target.price_usd,
+      summary: target.summary,
+      expects: def.expects,
+      note: target.note,
+    };
+  }
+  return {
+    id: def.id,
+    label: def.label,
+    task: def.task,
+    fact: def.fact,
+    mode,
+    service: "Scout",
+    url: `${baseUrl}${def.own.path}?topic=ETH`,
+    path: def.own.path,
+    price_usd: def.own.price_usd,
+    summary:
+      CATALOG.find((entry) => entry.path === def.own.path)?.summary ??
+      "Capsule's own merchant.",
+    expects: def.expects,
+    note: def.own.note,
+  };
+}
+
+/**
+ * Which merchant each scenario uses.
+ *
+ * `EXPANSION_MERCHANTS=own` puts all three on Capsule's merchant, as the
+ * scenarios were first written; `catalog` puts all three on catalog
+ * merchants. Unset, each scenario uses its own default.
+ */
+function merchantModeFor(def: ScenarioDef): MerchantMode {
+  const choice = (process.env.EXPANSION_MERCHANTS ?? "").trim().toLowerCase();
+  if (choice === "own" || choice === "catalog") return choice;
+  if (choice) {
+    throw new Error(`EXPANSION_MERCHANTS must be "own" or "catalog", not "${choice}"`);
+  }
+  return def.default;
+}
 
 interface SessionSnapshot {
   session_id: string | null;
   max_amount_per_tx: string | null;
   max_total_amount: string | null;
   spent_total: string | null;
+  /** `allowance` when the account allowance pays, `session` for a dedicated one. */
+  kind?: "session" | "allowance";
+  /** Who set the per-transaction cap the gate enforces. */
+  cap_source?: "passport" | "runner";
 }
 
 interface RunContext {
@@ -121,6 +266,8 @@ interface RunContext {
   host: string;
   kpass: Kpass;
   session: SessionSnapshot;
+  /** Every scenario, pointed at its merchant. */
+  scenarios: Scenario[];
   payer: string | null;
   pinned_pay_to: string | null;
   require_real_graphs: boolean;
@@ -165,10 +312,6 @@ function graphIds(): Record<GraphStage, string | null> {
   };
 }
 
-function scenarioUrl(baseUrl: string, scenario: Scenario): string {
-  return `${baseUrl}${scenario.path}?topic=ETH`;
-}
-
 function expectationsFor(ctx: RunContext): OfferExpectations {
   return {
     chain: ctx.chain,
@@ -180,42 +323,42 @@ function expectationsFor(ctx: RunContext): OfferExpectations {
   };
 }
 
-function scenarioMenu(ctx: RunContext): Menu {
+function scenarioMenu(ctx: RunContext, scenario: Scenario): Menu {
   return {
     generated_at: new Date().toISOString(),
-    source: "expansion runner scenario menu (prices from the merchant catalog)",
+    source: `expansion runner scenario menu (the ${scenario.mode} merchant's own 402 summary)`,
     asset: ctx.chain.assetAddress,
     chain: ctx.chain.network,
-    endpoints: CATALOG.map((entry) => ({
-      id: `scout-${entry.path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`,
-      service: "Scout",
-      method: entry.method,
-      path: entry.path,
-      url: `${ctx.base_url}${entry.path}?topic=ETH`,
-      price_usd: entry.priceUsd,
-      chain: ctx.chain.network,
-      asset: ctx.chain.assetAddress,
-      probe_status: "402",
-      summary: entry.summary,
-      query_params: ["topic"],
-      returns: entry.returns,
-      tags: entry.faultInjection
-        ? ["fault-injection", "agent-paid"]
-        : ["market-data", "agent-paid"],
-    })),
+    endpoints: [
+      {
+        id: `scenario-${scenario.id}`,
+        service: scenario.service,
+        method: "GET",
+        path: scenario.path,
+        url: scenario.url,
+        price_usd: scenario.price_usd,
+        chain: ctx.chain.network,
+        asset: ctx.chain.assetAddress,
+        probe_status: "402",
+        summary: scenario.summary,
+        query_params: [...new URL(scenario.url).searchParams.keys()],
+        returns: [],
+        tags: scenario.id === "halt" ? ["fault-injection", "agent-paid"] : ["market-data", "agent-paid"],
+      },
+    ],
   };
 }
 
 function pinnedCandidate(
   scenario: Scenario,
-  ctx: RunContext,
+  _ctx: RunContext,
 ): PinnedCandidate {
   return {
     id: `scenario-${scenario.id}`,
-    service: "Scout",
+    service: scenario.service,
     method: "GET",
     path: scenario.path,
-    url: scenarioUrl(ctx.base_url, scenario),
+    url: scenario.url,
     price_usd: scenario.price_usd,
   };
 }
@@ -250,7 +393,24 @@ async function prepareEvidenceDir(dir: string, fresh: boolean): Promise<void> {
   }
 }
 
-async function preflight(forSpend: boolean): Promise<RunContext> {
+/**
+ * What the selected scenarios will spend, in dollars, as a number.
+ *
+ * A scenario that is expected to be refused before payment spends nothing, so
+ * its price does not count toward the funds a run needs.
+ */
+function requiredUsd(scenarios: Scenario[]): number {
+  return scenarios
+    .filter((entry) => entry.expects.paid)
+    .reduce((sum, entry) => sum + Number(entry.price_usd), 0);
+}
+
+const usdText = (value: number): string => `$${value.toFixed(3)}`;
+
+async function preflight(
+  forSpend: boolean,
+  selectedIds: ScenarioId[] = SCENARIO_DEFS.map((def) => def.id),
+): Promise<RunContext> {
   if (!(process.env.SERV_API_KEY ?? "").trim()) {
     throw new Error(
       "SERV_API_KEY is not set. The intent, offer and delivery stages need the OpenServ API key.",
@@ -268,6 +428,12 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
   } catch {
     throw new Error(`the seller base URL is not a URL: ${baseUrl}`);
   }
+
+  const scenarios = SCENARIO_DEFS.map((def) =>
+    resolveScenario(def, merchantModeFor(def), baseUrl),
+  );
+  const selected = scenarios.filter((entry) => selectedIds.includes(entry.id));
+  const need = requiredUsd(selected);
 
   const configured = new GraphClient().configured;
   const missing = (Object.entries(configured) as Array<[GraphStage, boolean]>)
@@ -305,10 +471,27 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
   }
   if (!session?.session_id) {
     throw new Error(
-      "no active Kite Passport session. Run `kpass login`, then create/approve " +
-        "a session with at least $0.05 per transaction and $0.10 total " +
-        "(the three scenarios spend about $0.021).",
+      "no active Kite Passport session or account allowance. Run `kpass login`; the account " +
+        `allowance pays without a passkey. The selected scenarios spend ${usdText(need)}.`,
     );
+  }
+  // The allowance's cap per call is its whole period, which is far looser than
+  // a purchase of a tenth of a cent deserves. The gate enforces a tighter cap
+  // of the runner's own, and the manifest says whose cap it is.
+  if (session.kind === "allowance") {
+    const runnerCap = (process.env.EXPANSION_PER_TX_CAP ?? "0.05").trim();
+    if (!/^\d+(\.\d{1,6})?$/.test(runnerCap)) {
+      throw new Error(`EXPANSION_PER_TX_CAP must be a dollar amount such as 0.05, not "${runnerCap}"`);
+    }
+    const passport = Number(session.max_amount_per_tx);
+    session.max_amount_per_tx =
+      Number.isFinite(passport) && passport > 0 && passport < Number(runnerCap)
+        ? session.max_amount_per_tx
+        : runnerCap;
+    session.cap_source =
+      session.max_amount_per_tx === runnerCap ? "runner" : "passport";
+  } else {
+    session.cap_source = "passport";
   }
 
   if (forSpend) {
@@ -326,16 +509,15 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
       );
     }
     const remaining = total - (Number.isFinite(spent) ? spent : 0);
-    if (perTx < 0.02) {
+    const dearest = Math.max(0, ...selected.filter((entry) => entry.expects.paid).map((entry) => Number(entry.price_usd)));
+    if (perTx + 1e-9 < dearest) {
       throw new Error(
-        `the active session allows $${perTx} per transaction, but scenario A costs $0.02. ` +
-          "Create/approve a session with at least $0.05 per transaction and $0.10 total.",
+        `the active session allows $${perTx} per transaction, but the dearest selected scenario costs ${usdText(dearest)}.`,
       );
     }
-    if (remaining < 0.021) {
+    if (remaining + 1e-9 < need) {
       throw new Error(
-        `the active session has $${remaining.toFixed(6)} left, but the three scenarios need $0.021. ` +
-          "Create/approve a fresh session with at least $0.05 per transaction and $0.10 total.",
+        `the active session has $${remaining.toFixed(6)} left, but the selected scenarios need ${usdText(need)}.`,
       );
     }
   }
@@ -364,9 +546,9 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
           "Run `kpass wallet balance` and confirm the payer holds USDC.",
       );
     }
-    if (have < 0.021) {
+    if (have + 1e-9 < need) {
       throw new Error(
-        `the Passport wallet holds ${balance} ${chain.assetSymbol} on ${chain.id}, but the three scenarios need $0.021. ` +
+        `the Passport wallet holds ${balance} ${chain.assetSymbol} on ${chain.id}, but the selected scenarios need ${usdText(need)}. ` +
           "Top up the Passport wallet before running; nothing was spent.",
       );
     }
@@ -379,9 +561,15 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
   const ids = graphIds();
   console.log("preflight");
   console.log(`  chain      ${chain.network} (${chain.id}, ${chain.assetSymbol})`);
-  console.log(`  merchant   ${baseUrl}`);
+  for (const entry of selected) {
+    console.log(
+      `  ${entry.id.padEnd(10)} ${entry.mode} merchant  ${new URL(entry.url).host}  ${usdText(Number(entry.price_usd))}`,
+    );
+  }
+  console.log(`  funds      the selected scenarios need ${usdText(need)}`);
   console.log(
-    `  session    ${session.session_id}  $${session.max_amount_per_tx ?? "?"}/tx  ` +
+    `  ${session.kind === "allowance" ? "allowance " : "session   "} ${session.session_id}  $${session.max_amount_per_tx ?? "?"}/tx ` +
+      `(${session.cap_source ?? "passport"})  ` +
       `$${session.max_total_amount ?? "?"} total  $${session.spent_total ?? "0"} spent`,
   );
   console.log(`  payer      ${payer ?? "(unread)"}`);
@@ -403,6 +591,7 @@ async function preflight(forSpend: boolean): Promise<RunContext> {
     host,
     kpass,
     session,
+    scenarios,
     payer,
     pinned_pay_to: pin,
     require_real_graphs: process.env.EXPANSION_REQUIRE_GRAPHS !== "0",
@@ -413,7 +602,14 @@ async function refreshSession(ctx: RunContext): Promise<void> {
   const current = (await ctx.kpass.currentSession().catch(() => null)) as
     | SessionSnapshot
     | null;
-  if (current) ctx.session = current;
+  if (current) {
+    // The picker returns the allowance's own cap; the runner's tighter cap, set
+    // in preflight, must survive a refresh.
+    const keepCap = ctx.session.cap_source === "runner";
+    const cap = ctx.session.max_amount_per_tx;
+    ctx.session = { ...current, cap_source: keepCap ? "runner" : "passport" };
+    if (keepCap) ctx.session.max_amount_per_tx = cap;
+  }
 }
 
 /**
@@ -425,7 +621,7 @@ async function probeScenario(
   scenario: Scenario,
   ctx: RunContext,
 ): Promise<{ url: string; probe: ProbeResult; terms: OfferTerms }> {
-  const url = scenarioUrl(ctx.base_url, scenario);
+  const url = scenario.url;
   const probe = await probeOffer(url, expectationsFor(ctx));
   if (!probe.ok || !probe.terms) {
     throw new Error(`the 402 probe failed: ${probe.reason}`);
@@ -620,7 +816,7 @@ async function runScenario(
       const built = await buildArtifact({
         logPath,
         facts: [scenario.fact],
-        menu: scenarioMenu(ctx),
+        menu: scenarioMenu(ctx, scenario),
         chain: ctx.chain,
         agent: {
           id: process.env.KPASS_AGENT_ID ?? "agent_01a1cbf8-be0f-70af-88a8-d82d7c85564c",
@@ -886,7 +1082,10 @@ async function runScenario(
       explorer: ctx.chain.explorerUrl,
     },
     merchant: {
-      base_url: ctx.base_url,
+      mode: scenario.mode,
+      service: scenario.service,
+      base_url: new URL(scenario.url).origin,
+      note: scenario.note,
       pay_to: purchase?.offer?.pay_to ?? terms.pay_to,
       pay_to_pinned: ctx.pinned_pay_to !== null,
     },
@@ -895,6 +1094,8 @@ async function runScenario(
       max_amount_per_tx: ctx.session.max_amount_per_tx,
       max_total_amount: ctx.session.max_total_amount,
       spent_before_run: ctx.session.spent_total,
+      kind: ctx.session.kind ?? "session",
+      cap_source: ctx.session.cap_source ?? "passport",
     },
     payer_address: ctx.payer,
     pinned_candidate: candidate,
@@ -984,7 +1185,7 @@ async function runCheck(ctx: RunContext): Promise<Checks> {
   const ids = graphIds();
 
   console.log("check: probes and graph contracts, no payment\n");
-  for (const scenario of SCENARIOS) {
+  for (const scenario of ctx.scenarios) {
     await refreshSession(ctx);
     const { url, probe, terms } = await probeScenario(scenario, ctx);
     console.log(`${scenario.id}: HTTP ${probe.http_status} $${terms.amount_usd} ${terms.asset_symbol} ${terms.network}`);
@@ -1071,7 +1272,7 @@ async function runCheck(ctx: RunContext): Promise<Checks> {
       asset: ctx.chain.assetAddress,
       symbol: ctx.chain.assetSymbol,
     },
-    merchant: ctx.base_url,
+    merchant: ctx.scenarios.map((entry) => `${entry.id}: ${entry.mode} ${new URL(entry.url).origin}`),
     graphs: {
       ids,
       calls: calls.map((call) => ({
@@ -1091,13 +1292,17 @@ async function runCheck(ctx: RunContext): Promise<Checks> {
 
 function usage(): string {
   return [
-    "usage: npm run demo:expansion [all|allow|block|halt|check] [--fresh]",
+    "usage: npm run demo:expansion [all|allow|block|halt|check|probe] [--fresh]",
     "",
     "  all     run the three live scenarios and write their evidence",
     "  allow   run scenario A only",
     "  block   run scenario B only",
     "  halt    run scenario C only",
     "  check   probe the live 402s and run the intent/offer graphs without paying",
+    "  probe   probe the live 402s and run the code gate on each; no graph, no payment",
+    "",
+    "  EXPANSION_MERCHANTS=own|catalog   put every scenario on one kind of merchant",
+    "  EXPANSION_PER_TX_CAP=0.05         the gate's per-call cap when the allowance pays",
     "",
     "  --fresh replace existing evidence for the selected scenario(s)",
   ].join("\n");
@@ -1111,7 +1316,7 @@ async function main(): Promise<void> {
     console.log(usage());
     return;
   }
-  const valid = new Set(["all", "allow", "block", "halt", "check"]);
+  const valid = new Set(["all", "allow", "block", "halt", "check", "probe"]);
   if (!valid.has(target)) {
     console.error(`unknown target: ${target}\n\n${usage()}`);
     process.exitCode = 2;
@@ -1119,6 +1324,42 @@ async function main(): Promise<void> {
   }
 
   try {
+    if (target === "probe") {
+      // Free: the live 402 of every scenario, checked against what the
+      // scenario expects, and the code gate run on it. No graph is called.
+      const ctx = await preflight(false);
+      let bad = 0;
+      for (const scenario of ctx.scenarios) {
+        try {
+          const { url, probe, terms } = await probeScenario(scenario, ctx);
+          const code = evaluateOfferCode(terms, expectationsFor(ctx));
+          const fine = code.decision === "allow";
+          if (!fine) bad += 1;
+          console.log(
+            `${fine ? "ok  " : "FAIL"} ${scenario.id.padEnd(6)} ${scenario.mode.padEnd(7)} ` +
+              `HTTP ${probe.http_status}  $${terms.amount_usd} ${terms.asset_symbol}  ` +
+              `code gate: ${code.decision}${code.rule ? ` (${code.rule})` : ""}`,
+          );
+          console.log(`       ${url}`);
+          console.log(`       payTo ${terms.pay_to}  ${terms.accepts_count} accept(s)`);
+          console.log(`       "${(terms.description ?? "").slice(0, 150)}"`);
+          if (!fine) console.log(`       ${code.reason}`);
+        } catch (error) {
+          bad += 1;
+          console.log(
+            `FAIL ${scenario.id.padEnd(6)} ${scenario.mode.padEnd(7)} ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
+      console.log(
+        bad === 0
+          ? "\nevery selected 402 matches its scenario and passes the code gate; nothing was paid and no graph was called"
+          : `\n${bad} scenario(s) did not match`,
+      );
+      if (bad) process.exitCode = 1;
+      return;
+    }
+
     if (target === "check") {
       const ctx = await preflight(false);
       const checks = await runCheck(ctx);
@@ -1131,13 +1372,13 @@ async function main(): Promise<void> {
       return;
     }
 
-    const selected =
-      target === "all"
-        ? SCENARIOS
-        : SCENARIOS.filter((scenario) => scenario.id === target);
+    const ids = SCENARIO_DEFS.map((def) => def.id).filter(
+      (id) => target === "all" || id === target,
+    );
     // The BLOCK scenario refuses before any payment, so it needs no funded
     // wallet; the balance and cap checks apply only when money can move.
-    const ctx = await preflight(selected.some((scenario) => scenario.id !== "block"));
+    const ctx = await preflight(ids.some((id) => id !== "block"), ids);
+    const selected = ctx.scenarios.filter((scenario) => ids.includes(scenario.id));
     const results: ScenarioResult[] = [];
     for (const scenario of selected) {
       const result = await runScenario(scenario, ctx, {

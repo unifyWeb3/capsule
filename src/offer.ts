@@ -498,9 +498,37 @@ function safeHost(value: string): string | null {
  * The probed URL and the 402's own resource must describe the same call.
  * `probeOffer` stores the probed URL on the terms, so this comparison is
  * between the merchant's claim and the URL the buyer actually called.
+ *
+ * Origin and path must match exactly. A merchant may state its resource at
+ * path level (`/api/price`, no query) and sell every query on that path, which
+ * live catalog merchants do; that offer covers the probed query. A merchant
+ * that does state a query is making a narrower claim, and the probed query must
+ * carry the same parameters, in any order. A different origin or path is a
+ * different resource, and so is a stated query the call does not match.
  */
 export function resourceMatches(probedUrl: string, offeredUrl: string): boolean {
-  const left = normalizeUrl(probedUrl);
-  const right = normalizeUrl(offeredUrl);
-  return left !== null && left === right;
+  const left = parseUrl(probedUrl);
+  const right = parseUrl(offeredUrl);
+  if (!left || !right) return false;
+  if (left.origin !== right.origin || left.path !== right.path) return false;
+  if (right.params.length === 0) return true;
+  return left.params.join("&") === right.params.join("&");
+}
+
+function parseUrl(
+  value: string,
+): { origin: string; path: string; params: string[] } | null {
+  try {
+    const url = new URL(value);
+    const params = [...url.searchParams.entries()]
+      .map(([key, val]) => `${key}=${val}`)
+      .sort();
+    return {
+      origin: url.origin,
+      path: url.pathname.replace(/\/+$/, "") || "/",
+      params,
+    };
+  } catch {
+    return null;
+  }
 }

@@ -16,6 +16,7 @@
     "demo": "node --env-file-if-exists=.env --import tsx scripts/run-demo.ts",
     "demo:expansion": "node --env-file-if-exists=.env --import tsx scripts/run-expansion.ts all",
     "expansion:build": "node --import tsx scripts/build-expansion.ts",
+    "demo:probe": "node --env-file-if-exists=.env --import tsx scripts/run-expansion.ts probe",
     "demo:check": "node --env-file-if-exists=.env --import tsx scripts/run-expansion.ts check",
     "demo:allow": "node --env-file-if-exists=.env --import tsx scripts/run-expansion.ts allow",
     "demo:block": "node --env-file-if-exists=.env --import tsx scripts/run-expansion.ts block",

@@ -71,6 +71,7 @@ offer blocks, delivery halts.
 ### Run the three scenarios
 
 ```bash
+npm run demo:probe        # read each live 402 and run the code gate on it; no graph, no payment
 npm run demo:check        # probe the live 402s and run the graph contracts; no payment
 npm run demo:expansion    # A, B and C, writing evidence
 npm run demo:allow        # A only
@@ -80,24 +81,33 @@ npm run demo:halt         # C only
 
 | Scenario | What the run does | What it proves |
 | --- | --- | --- |
-| **A — ALLOW** | a $0.02 `/v1/snapshot` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
+| **A — ALLOW** | a $0.001 `agent402.tools` `/api/crypto-price` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
 | **B — BLOCK** | an affordable $0.02 offer cannot answer 30-day realized volatility; the offer graph blocks it before a signature exists | a refusal Capsule made, not a cap mechanic |
-| **C — HALT** | a $0.001 `/v1/partial` offer is paid and returns no `spot_usd` or `as_of`; the delivery graph halts the run | a paid non-delivery stops the spending |
+| **C — HALT** | a $0.001 `agent402.tools` `/api/price-coingecko` offer is asked for a coin id that does not exist; if it is paid and answers without a price, the delivery graph halts the run | a paid non-delivery stops the spending |
 
 Evidence lands in `docs/runs/expansion/{allow,block,halt}/`: the decision log, receipts,
 `proof.json` with the chain re-read, and a manifest listing every assertion and graph run id.
 `demo:check` writes `docs/runs/expansion/check.json` and spends nothing.
 
-**Disclosure.** `/v1/partial` is a labeled fault injection on Capsule's own merchant. The
-payment is real USDC, the non-delivery is deliberate, and the free catalog and this README say
-so. The 402 description promises the fields, so the offer gate can allow the offer and the
-delivery gate can catch it. A 402 that admitted it returns nothing would be blocked, and C
-could not run.
+**Which merchants, and why.** Kite's Passport pays only hosts in its executable catalog, and
+Capsule's own merchant is not in it (`host_not_in_executable_catalog`), so a payment to it is
+refused before it starts. ALLOW and HALT therefore buy from catalog merchants by default. BLOCK
+never pays, so it keeps Capsule's own merchant and its recorded evidence. Set
+`EXPANSION_MERCHANTS=own` to put all three on Capsule's merchant (as the scenarios were first
+written, with the labelled `/v1/partial` fault injection for C), or `catalog` to put all three on
+catalog merchants.
 
-The runner fails before spending when a graph id is missing, the session cannot cover the
-three scenarios ($0.021 total, $0.02 in one transaction), the Passport wallet address cannot
-be read, or a live 402's price, asset, network or `payTo` differs from the scenario. A rerun
-spends real USDC and needs `--fresh`.
+**What is not verified.** C's merchant does not say in its 402 what it returns for an unknown
+coin id. Whether it charges and answers with no price is unconfirmed until the first paid call.
+If it refuses with a 4xx, the run fails its payment check, nothing is charged, and the evidence
+records the failure.
+
+**How it pays.** With no dedicated session, the account allowance pays, with no passkey. The
+gate enforces its own per-call cap (`EXPANSION_PER_TX_CAP`, default `0.05`) and the manifest
+records whose cap it was. The runner fails before spending when a graph id is missing, the
+Passport wallet cannot cover the selected scenarios (about $0.002 for A and C), the wallet
+address cannot be read, or a live 402's price, asset, network or `payTo` differs from the
+scenario. A rerun spends real USDC and needs `--fresh`.
 
 ## How it works
 

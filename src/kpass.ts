@@ -151,21 +151,61 @@ export class Kpass {
     max_total_amount: string | null;
     max_amount_per_tx: string | null;
     spent_total: string | null;
+    /** `allowance` for the account allowance's binding, `session` for a dedicated one. */
+    kind?: "session" | "allowance";
   } | null> {
-    const { stdout } = await this.run(["session", "list", "--output", "json"]);
+    // Only active sessions count: the list is newest-first and an expired
+    // session at the top would be read as the current one, and every payment
+    // from it would be refused.
+    const { stdout } = await this.run([
+      "session",
+      "list",
+      "--status",
+      "active",
+      "--output",
+      "json",
+    ]);
     const parsed = parseJson(stdout) as {
       sessions?: Array<{
         id?: string;
+        type?: string;
+        status?: string;
         delegation?: { payment_policy?: { max_amount_per_tx?: string; max_total_amount?: string } };
-        usage?: { spent_total?: string };
+        usage?: {
+          spent_total?: string;
+          period?: { limit?: string; spent?: string };
+        };
       }>;
     };
-    const session = parsed?.sessions?.[0];
+    const active = (parsed?.sessions ?? []).filter(
+      (entry) => entry.status === undefined || entry.status === "active",
+    );
+    // A session the owner approved for this task is preferred over the
+    // allowance, which is the fallback and pays without a passkey.
+    const session =
+      (this.options.sessionId
+        ? active.find((entry) => entry.id === this.options.sessionId)
+        : undefined) ??
+      active.find((entry) => entry.type !== "allowance_binding") ??
+      active[0];
     if (!session) return null;
+    const policy = session.delegation?.payment_policy;
+    if (session.type === "allowance_binding") {
+      // The allowance renews: what counts is what this period has spent, not
+      // the lifetime total the session object also carries.
+      return {
+        session_id: session.id ?? null,
+        kind: "allowance",
+        max_total_amount: session.usage?.period?.limit ?? policy?.max_total_amount ?? null,
+        max_amount_per_tx: policy?.max_amount_per_tx ?? null,
+        spent_total: session.usage?.period?.spent ?? "0",
+      };
+    }
     return {
       session_id: session.id ?? null,
-      max_total_amount: session.delegation?.payment_policy?.max_total_amount ?? null,
-      max_amount_per_tx: session.delegation?.payment_policy?.max_amount_per_tx ?? null,
+      kind: "session",
+      max_total_amount: policy?.max_total_amount ?? null,
+      max_amount_per_tx: policy?.max_amount_per_tx ?? null,
       spent_total: session.usage?.spent_total ?? null,
     };
   }
