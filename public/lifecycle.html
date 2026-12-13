@@ -105,6 +105,36 @@
         </div>
       </section>
 
+      <section id="try" aria-labelledby="try-h">
+        <h2 id="try-h">Try to make it buy the wrong thing</h2>
+        <p class="prose">
+          Paste a 402 offer, set the limits, and run the same code rules the agent runs before it
+          pays. Nothing is fetched, no graph is called and no money moves. It answers whether the
+          code would let the offer through. Whether it is the right thing to buy is the offer
+          graph's question, and it is not asked here.
+        </p>
+        <div class="presets" id="gate-presets" role="group" aria-label="Example offers"></div>
+        <form class="field field-cost" id="gate-form" novalidate>
+          <div class="field-cost-facts">
+            <label for="gate-doc">The 402 document</label>
+            <textarea id="gate-doc" name="document" rows="14" spellcheck="false" aria-describedby="gate-doc-hint"></textarea>
+            <p class="field-hint" id="gate-doc-hint">JSON, as a merchant sends it. Up to 20,000 characters.</p>
+          </div>
+          <div class="field-cost-caps">
+            <label for="gate-url">The URL that was called</label>
+            <input id="gate-url" name="probed_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" />
+            <label for="gate-per-tx">Cap per call, in dollars</label>
+            <input id="gate-per-tx" name="per_tx_usd" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
+            <label for="gate-total">Budget in total, in dollars</label>
+            <input id="gate-total" name="total_usd" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
+            <label for="gate-spent">Already spent, in dollars</label>
+            <input id="gate-spent" name="spent_usd" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
+            <button type="submit" id="gate-go">Run the gate</button>
+          </div>
+        </form>
+        <div id="gate-result" aria-live="polite"></div>
+      </section>
+
       <section id="objections" aria-labelledby="objections-h">
         <h2 id="objections-h">What this is not</h2>
         <div id="objections-body"></div>

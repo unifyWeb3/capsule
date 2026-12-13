@@ -97,6 +97,13 @@ function seconds(ms) {
   return ms === null || ms === undefined ? "n/a" : `${(ms / 1000).toFixed(1)} s`;
 }
 
+/** Two decimals at least; more when the amount has them. */
+function money(value) {
+  const text = String(value ?? "");
+  const decimals = text.includes(".") ? text.split(".")[1].length : 0;
+  return Number(text).toFixed(Math.max(2, decimals));
+}
+
 /** @param {string | null} value */
 function usd(value) {
   return value === null || value === undefined ? "n/a" : `$${value}`;
@@ -174,5 +181,64 @@ export function Objection(props) {
   return html`<div class="objection">
     <h3>${props.q}</h3>
     <p>${props.a}</p>
+  </div>`;
+}
+
+const RULE_GLYPH = {
+  pass: { glyph: "✓", cls: "rule-pass", word: "passed" },
+  fail: { glyph: "✕", cls: "rule-fail", word: "stopped it" },
+  not_reached: { glyph: "○", cls: "rule-skip", word: "not reached" },
+};
+
+/**
+ * The answer of the offer gate to a pasted document.
+ *
+ * Every rule is listed, in the order the gate meets them, so a reader sees
+ * what passed before the one that stopped the offer and what never ran.
+ *
+ * @param {object} props the answer from /api/gate-check
+ */
+export function GateResult(props) {
+  const allowed = props.decision === "allow";
+  return html`<div class="gate-result ${allowed ? "gate-result-allow" : "gate-result-block"}">
+    <div class="gate-result-head">
+      ${GateBadge({ id: allowed ? "allow" : "block" })}
+      <span class="gate-result-rule mono">${props.rule ?? "every money rule passed"}</span>
+    </div>
+    <p class="gate-result-reason">${props.reason}</p>
+    <ol class="rulelist" aria-label="Every money rule, in the order the gate meets them">
+      ${props.rules.map((rule) => {
+        const mark = RULE_GLYPH[rule.state] ?? RULE_GLYPH.not_reached;
+        return html`<li class="${mark.cls}">
+          <span class="rule-glyph" aria-hidden="true">${mark.glyph}</span>
+          <span class="rule-label">${rule.label}</span>
+          <span class="rule-word">${mark.word}</span>
+        </li>`;
+      })}
+    </ol>
+    ${props.terms
+      ? FactStrip({
+          facts: [
+            { label: "Price", value: `$${money(props.terms.amount_usd)} ${props.terms.asset_symbol}` },
+            { label: "Network", value: props.terms.network },
+            { label: "Timeout", value: `${props.terms.max_timeout_seconds} s` },
+            { label: "Payee", value: shorten(props.terms.pay_to) },
+            { label: "Offer hash", value: shorten(props.header_hash), title: props.header_hash ?? "" },
+          ],
+        })
+      : ""}
+    ${props.graph_would_see
+      ? html`<div class="graph-sees">
+          <strong>The offer graph would be shown only this.</strong>
+          <dl class="dfacts">
+            <div><dt>Resource</dt><dd>${props.graph_would_see.resource_url}</dd></div>
+            <div><dt>Description</dt><dd>${props.graph_would_see.description || "none"}</dd></div>
+            <div><dt>Service</dt><dd>${props.graph_would_see.service_name || "none"}</dd></div>
+            <div><dt>Tags</dt><dd>${props.graph_would_see.tags.join(", ") || "none"}</dd></div>
+          </dl>
+          <p class="muted">No amount, no payee, no limit. It is not asked here.</p>
+        </div>`
+      : html`<p class="muted">${allowed ? "" : "A blocked offer is not shown to any graph, and no graph is billed."}</p>`}
+    <p class="gate-result-note">${props.note}</p>
   </div>`;
 }

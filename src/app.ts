@@ -19,6 +19,7 @@ import CONTRAST_LOG_RECORDS from "../docs/runs/contrast/decision-log.json" with 
   type: "json",
 };
 import EXPANSION_SUMMARY from "../docs/expansion.json" with { type: "json" };
+import { GateInputError, checkOffer } from "./gate-check.js";
 import { UnsafeUrlError } from "./net.js";
 import { verifyPublishedLog } from "./verify-log.js";
 import { sellerRouter } from "./seller.js";
@@ -437,6 +438,48 @@ export function createApp(config: AppConfig = readConfig()) {
         error: "calculator_unavailable",
         message:
           error instanceof Error ? error.message : "the calculator could not be reached",
+      });
+    }
+  });
+
+  /**
+   * The offer gate, on a document the caller pastes.
+   *
+   * The same code rules the agent runs before it pays, applied to a 402
+   * document and a set of limits. It fetches nothing, calls no graph, reads no
+   * wallet and moves no money, so it is free and cannot be aimed anywhere.
+   * What it does not decide is whether the offer is the right thing to buy;
+   * that is the offer graph's question and is not asked here.
+   */
+  app.post("/api/gate-check", (request: Request, response: Response) => {
+    const ipKey = String(request.ip ?? request.socket.remoteAddress ?? "unknown");
+    const ipLimit = allow(`gate:${ipKey}`, 60, 60_000);
+    if (!ipLimit.ok) return tooMany(response, ipLimit.retryAfterSeconds);
+
+    response.set("Cache-Control", "no-store");
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const text = (value: unknown): string | null =>
+      typeof value === "string" ? value.trim() : null;
+    try {
+      if (body.document === undefined) {
+        throw new GateInputError("send the 402 document as `document`");
+      }
+      return response.json(
+        checkOffer({
+          document: body.document,
+          probed_url: text(body.probed_url),
+          per_tx_usd: text(body.per_tx_usd),
+          total_usd: text(body.total_usd),
+          spent_usd: text(body.spent_usd),
+        }),
+      );
+    } catch (error) {
+      if (error instanceof GateInputError) {
+        return response.status(400).json({ error: "invalid_request", message: error.message });
+      }
+      return response.status(500).json({
+        error: "gate_unavailable",
+        message: error instanceof Error ? error.message : "the gate could not be run",
       });
     }
   });

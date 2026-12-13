@@ -384,12 +384,15 @@ agent. It needs a wallet and a few cents of gas. It has not been done.
 | `/runs` | The experiment: the same task under two limits, one variable changed |
 | `/runs/:id` | One run, with its payments re-read from the chain |
 | `/replay` | The recorded run, played back one decision at a time |
+| `/lifecycle` | The Expansion Round: three scenarios, the three graphs, and a free offer-gate you can try to fool |
 | `/verify` | The third-party path: paste a log URL and watch the check happen |
 | `/docs/security-model` | What Capsule does not prove, in our own words |
 | `/docs/format` | The log format, and a writer you can copy |
 | `/components` | The front-end library, rendered with its real props |
 | `/proof.json` | The same facts as JSON, no account |
 | `/evidence.json` | The payment network's ledger, checked against the record |
+| `/expansion.json` | The Expansion Round runs, summarised from their receipts (`npm run expansion:build`) |
+| `POST /api/gate-check` | The code rules of the offer gate on a pasted 402 document and a set of limits. Free; fetches nothing, calls no graph, moves no money |
 | `/api/limit-cost` | The limit calculator as JSON, no account |
 | `/decision-log.jsonl` | The published log itself |
 | `/examples/foreign-log.jsonl` | The same run in another format, as a worked example |

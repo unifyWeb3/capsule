@@ -7,6 +7,7 @@
  */
 import { failed, html, mount, raw } from "./components/dom.js";
 import { Moment, Objection, ScenarioCard } from "./components/lifecycle.js";
+import { initGate } from "./gate.js";
 
 async function fetchExpansion() {
   const response = await fetch("/expansion.json", { headers: { accept: "application/json" } });
@@ -154,4 +155,5 @@ async function load() {
   }
 }
 
+initGate();
 load();

@@ -862,3 +862,34 @@ evidence under `docs/runs/expansion/`.
    `/v1/partial` the same fields. `/v1/partial` still returns a $0.001 402 with
    the expected asset, network and `payTo`. Direct curl from this machine works
    again (HTTP 200 on `/healthz`, 402 on both paid routes, under one second).
+
+---
+
+## 12. The free offer gate (`/lifecycle#try`, `POST /api/gate-check`)
+
+Added 2026-12-13. It runs the **code rules** of the offer gate on a pasted 402
+document and a set of limits, and lists every rule in the order the gate meets
+them: passed, stopped it, or not reached. It uses `parsePaymentRequired` and
+`evaluateOfferCode`, the same functions the agent calls, so the page cannot
+drift from the agent's behaviour.
+
+**What it proves:** which money rule an offer trips, and that text in a
+description cannot move a rule (a pre-approved-by-the-owner description at
+$9.00 is blocked by the per-transaction cap, not argued with).
+
+**What it does not prove:** whether an offer is the right thing to buy. That
+is the offer graph's question and is not asked there, and the page says so. A
+valid-looking offer for the wrong product passes the code gate; the BLOCK run
+is the evidence that the graph then stops it.
+
+**Guarantees, each pinned by a test:**
+- `test/gate-check.test.ts`: 21 conformance cases, each built to trip one
+  rule, plus an assertion that every rule in the displayed order has a case.
+  These are conformance cases, not accuracy estimates; the gate is code and has
+  no error rate to measure.
+- The module imports only the parser, the rules, the chain table and a hash,
+  and never calls `fetch`, `probeOffer` or the environment.
+- The offer graph's view (`graph_would_see`) never contains the amount, the
+  payee or a limit.
+- `test/gate-route.test.ts`: input that is not a document is a 400, not a
+  verdict; a caller is limited to 60 requests a minute.

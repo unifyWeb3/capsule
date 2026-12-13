@@ -76,6 +76,7 @@ const COUNTS = {
   scenarios: ".scenario",
   moments: ".moment",
   objections: ".objection",
+  presets: ".preset",
 };
 
 /**
@@ -96,7 +97,7 @@ const MUST_CONTAIN = {
   "08-verify-foreign": ["trace", "record"],
   "09-components": ["record"],
   "11-cost": ["costfacts"],
-  "12-lifecycle": ["scenarios", "moments", "objections"],
+  "12-lifecycle": ["scenarios", "moments", "objections", "presets"],
 };
 
 const VIEWPORTS = [
