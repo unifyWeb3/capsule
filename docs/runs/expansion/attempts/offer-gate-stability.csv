@@ -1,0 +1,14 @@
+scenario,fact_sent_to_intent_graph,posture,trials,offer_allowed,note
+ALLOW,"ETH spot price",cautious,4,0,the Dec 13 wording
+ALLOW,"ETH spot price",standard,3,2,
+ALLOW,"current ETH price in USD",cautious,3,3,used
+ALLOW,"current ETH price in USD",standard,3,3,
+HALT,"MKR gap to a second source in USD",cautious,4,0,the Dec 13 wording
+HALT,"MKR gap to a second source in USD",standard,3,0,
+HALT,"MKR price gap between sources, in USD",standard,3,0,
+HALT,"MKR agree, drift or diverge word",standard,3,0,
+HALT,"MKR price in USD and its gap to a second source",standard,3,0,
+HALT,"MKR second-source gap",standard,3,0,
+HALT,"MKR market size band",cautious,3,0,
+HALT,"MKR turnover band and size band",cautious,3,1,
+HALT,"MKR 24h turnover band",cautious,3,2,used

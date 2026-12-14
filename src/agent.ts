@@ -512,7 +512,13 @@ export class Agent {
                 rule: deliveryRule(value.verdict, value.missing, null),
                 covered: value.covered,
                 missing: value.missing,
-                reason: value.reason,
+                // A graph that says "delivered" can still write a reason about a
+                // missing field (its prompt ends by naming one). The receipt
+                // states what was delivered instead, from the graph's own list.
+                reason:
+                  value.verdict === "delivered" && value.missing.length === 0
+                    ? `the body delivered: ${value.covered.join("; ") || "the promised fields"}`
+                    : value.reason,
               };
               const stop = haltDecision(value.verdict, posture, null, value.missing);
               halted = stop.halt;

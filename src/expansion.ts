@@ -145,6 +145,20 @@ function failureReason(step: Json | null, answer: string | null): string {
   return "The run did not pass its checks.";
 }
 
+/**
+ * The reason a delivery record gives. A graph that called a body delivered may
+ * still have written a sentence about a missing field; for a delivered verdict
+ * with nothing missing, the record's own covered list is the better witness.
+ */
+function deliveredReason(delivery: Json): string | null {
+  const covered = Array.isArray(delivery.covered) ? (delivery.covered as unknown[]) : [];
+  const missing = Array.isArray(delivery.missing) ? (delivery.missing as unknown[]) : [];
+  if (delivery.verdict === "delivered" && missing.length === 0 && covered.length) {
+    return `the body delivered: ${covered.filter((c) => typeof c === "string").join("; ")}`;
+  }
+  return asString(delivery.reason);
+}
+
 /** One scenario from its manifest and receipts. */
 export function describeScenario(
   id: ScenarioId,
@@ -246,7 +260,7 @@ export function describeScenario(
     delivery: delivery
       ? {
           verdict: asString(delivery.verdict),
-          reason: asString(delivery.reason),
+          reason: deliveredReason(delivery),
           body_sha256: asString(delivery.body_sha256),
         }
       : null,

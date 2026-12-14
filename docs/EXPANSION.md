@@ -1,10 +1,10 @@
 # Capsule — Expansion Round plan (Graph Sharding)
 
-**Status: all three scenarios have run live.** ALLOW (3/3 graphs live, $0.001, 19/19
-checks) and BLOCK (2/2 graphs live, refused before payment, 17/17) ran with the real
-graph ids; HALT paid $0.001 and halted on a partial delivery (21/21), but its three graph
-calls fell back to direct SERV on a credit reservation (section 13). The numbers are generated
-from `docs/runs/expansion/*/manifest.json`, never typed here. Deadline 2026-12-15 23:59 UTC.
+**Status: all three scenarios ran live with every graph call on the real graphs (8 of 8).**
+ALLOW (3/3 live, $0.001, 19/19 checks), BLOCK (2/2 live, refused before payment, 17/17) and HALT
+(3/3 live, paid $0.001 and halted on a missing field, 21/21). How the runs were obtained, including
+the blocked attempts and the wording measurements, is section 15. The numbers are generated from
+`docs/runs/expansion/*/manifest.json`, never typed here. Deadline 2026-12-15 23:59 UTC.
 Sections 8 and 9 describe the first plan (Capsule's own merchant, a `/v1/partial` fault
 injection, a $0.02 ALLOW); **section 13 supersedes them** for ALLOW and HALT.
 
@@ -1068,6 +1068,9 @@ price, age and 24h move present; turnover and size bands null), and the fact was
 plainly lacks.
 
 ### Attempts, stated plainly
+
+The logs, the allow-rate table as a CSV, and two disclosures (HALT was constructed from a purchased body; BLOCK
+buys from Capsule's own merchant) are in `docs/runs/expansion/attempts/`.
 
 A graph verdict that blocks a good offer stops the run before any signature, so a blocked attempt
 costs graph pennies and no payment. ALLOW passed on its 2nd attempt, HALT on its 3rd, BLOCK on its

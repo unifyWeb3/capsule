@@ -62,7 +62,7 @@
       },
       "delivery": {
         "verdict": "delivered",
-        "reason": "The first missing or unusable promised field is gap to second source.",
+        "reason": "the body delivered: ETH price value denominated in USD; Evidence that the price is current, such as a timestamp or live/current status",
         "body_sha256": "f25d1abb370417f9f7278208e4347086e89cb39b28a1368f353af662670a262b"
       },
       "halted": false,

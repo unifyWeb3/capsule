@@ -153,3 +153,28 @@ test("expansion: the committed summary matches the committed runs (run `npm run 
   const live = await readExpansion();
   assert.deepEqual(JSON.parse(JSON.stringify(SUMMARY)), JSON.parse(JSON.stringify(live)));
 });
+
+test("expansion: a delivered record is described by what it delivered, not by a stray sentence about a missing field", () => {
+  const view = describeScenario(
+    "allow",
+    MANIFEST,
+    {
+      steps: [
+        {
+          outcome: "paid",
+          tx_hash: "0xabc",
+          delivery: {
+            verdict: "delivered",
+            covered: ["ETH price in USD", "evidence the price is current"],
+            missing: [],
+            reason: "The first missing or unusable promised field is gap to second source.",
+          },
+        },
+      ],
+    },
+  );
+  assert.equal(
+    view.delivery?.reason,
+    "the body delivered: ETH price in USD; evidence the price is current",
+  );
+});
