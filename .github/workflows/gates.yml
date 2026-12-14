@@ -60,6 +60,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -71,6 +73,29 @@ jobs:
 
       - name: install chromium
         run: npx playwright-core install --with-deps chromium
+
+      # The audit reads the live site, and the site is deployed by hand after
+      # the push. Without this wait the audit can read the previous deployment
+      # and fail on pages this commit adds (the /proof run on f8a8c13).
+      - name: wait until the live site serves this commit
+        run: |
+          base=https://capsule-phi-blond.vercel.app
+          files=$(git diff --name-only HEAD~1 HEAD -- public/ || true)
+          if [ -z "$files" ]; then echo "no public/ changes in this commit"; exit 0; fi
+          for i in $(seq 1 40); do
+            stale=""
+            for f in $files; do
+              [ -f "$f" ] || continue
+              if ! curl -fsSL --max-time 20 "$base/${f#public/}" -o /tmp/live || ! cmp -s "$f" /tmp/live; then
+                stale="$stale $f"
+              fi
+            done
+            if [ -z "$stale" ]; then echo "the live site serves this commit"; exit 0; fi
+            echo "waiting for the deploy ($i/40):$stale"
+            sleep 15
+          done
+          echo "::error::after 10 minutes the live site still does not serve:$stale. Deploy this commit, then re-run the job."
+          exit 1
 
       - name: audit the live deployment
         run: npm run audit
