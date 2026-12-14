@@ -1,11 +1,11 @@
 {
   "scenario": "halt",
   "label": "HALT — the merchant was paid and returned only part of the answer",
-  "generated_at": "2026-12-13T19:31:26.060Z",
+  "generated_at": "2026-12-14T07:39:00.391Z",
   "status": "passed",
-  "task": "What is MKR's gap to a second source in USD?",
+  "task": "How active is trading in MKR?",
   "required_facts": [
-    "MKR's gap to a second source in USD"
+    "MKR 24h turnover band"
   ],
   "expected": {
     "gate": "allow",
@@ -24,7 +24,7 @@
     "mode": "catalog",
     "service": "Agent402 Tools",
     "base_url": "https://agent402.tools",
-    "note": "The same price merchant as ALLOW, asked for MKR. Its 402 promises the gap to a second source in USD. It charged $0.001 in the probe and answered 200 with MKR's price, but `divergencePct` and `agreement` were null: the second source does not cover MKR, so the promised gap is missing. The delivery graph refuses the body after the money has moved; the offer gate never sees the missing field. Earlier attempts with a made-up ticker and with ETH+XNO were blocked before payment because the offer could not establish availability, and an attempt that asked for 'agreement' made the intent shard demand the second-source quote itself. This one asks for the gap the description names, and nothing more.",
+    "note": "The same price merchant as ALLOW, asked for MKR's 24h turnover band. Its 402 says it returns 'the 24h move, turnover and size as bands'. It answers 200 for MKR with the price, age and 24h move, but turnoverBand, turnoverPct, sizeBand, agreement and divergencePct are null (the body was bought once and kept: the null fields are the whole scenario). The offer gate allows the offer because the description names the band; the delivery check then refuses the body after the money has moved. The wording was chosen by measuring the live offer graph without paying: the second-source gap was blocked 19 of 19 times because the graph wants a stated method, and 'turnover band' was allowed 2 of 3.",
     "pay_to": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
     "pay_to_pinned": false
   },
@@ -32,7 +32,7 @@
     "session_id": "agent_session_01a270ae-3768-78df-9544-d9690b197ef4",
     "max_amount_per_tx": "0.05",
     "max_total_amount": "0.6",
-    "spent_before_run": "0.020994",
+    "spent_before_run": "0.022994",
     "kind": "allowance",
     "cap_source": "runner"
   },
@@ -77,29 +77,29 @@
       {
         "stage": "intent",
         "graph_id": "gr_fb4a2269b59cbc5f",
-        "request_id": "88b186b1-635c-48cf-b5bc-cbcfe253741c",
-        "model": "gpt-6-luna",
-        "fallback": true,
-        "latency_ms": 3571,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        "request_id": "1eea66ba-0706-4848-907c-363e14888db8",
+        "model": "gr_fb4a2269b59cbc5f",
+        "fallback": false,
+        "latency_ms": 6781,
+        "error": null
       },
       {
         "stage": "offer",
         "graph_id": "gr_7695b467cff90fcd",
-        "request_id": "11fcaa11-1e68-4338-85fc-686e77b9627e",
-        "model": "gpt-6-luna",
-        "fallback": true,
-        "latency_ms": 1880,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        "request_id": "1e282d96-c95c-4503-973f-70441757494f",
+        "model": "gr_7695b467cff90fcd",
+        "fallback": false,
+        "latency_ms": 11203,
+        "error": null
       },
       {
         "stage": "delivery",
         "graph_id": "gr_b09304bdc81e418a",
-        "request_id": "4479f765-3fe8-4cc6-8be0-722c881cbacb",
-        "model": "claude-sonnet-5.5",
-        "fallback": true,
-        "latency_ms": 3707,
-        "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+        "request_id": "cf7d94c4-b0dc-4895-b92b-74c0a09465ec",
+        "model": "gr_b09304bdc81e418a",
+        "fallback": false,
+        "latency_ms": 10411,
+        "error": null
       }
     ]
   },
@@ -110,32 +110,43 @@
       "code_rule": null,
       "graph_rule": "offer_covers_fact",
       "graph_verdict": "allow",
-      "reason": "The description explicitly provides a gap to a second source in USD, and the resource URL names MKR."
+      "reason": "The offer covers the MKR 24-hour turnover band: it names 24-hour turnover as a band, and the URL specifies MKR priced in USD.",
+      "guard": {
+        "layer": null,
+        "serv_guard_mode": "record",
+        "serv_guard_verdict": "passed",
+        "serv_guard_request_id": "7c9564fe-2316-4725-bbc9-29a83b595543",
+        "local_hits": [],
+        "latency_ms": 2786,
+        "note": "A pass means no layer refused. SERV does not report the guard judge's own failures, so a pass is not proof of screening."
+      }
     },
     "paid": true,
-    "tx_hash": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785",
+    "tx_hash": "0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06",
     "delivery": {
       "verdict": "not_delivered",
       "rule": "delivery_missing_field",
       "covered": [],
       "missing": [
-        "MKR's gap to a second source in USD"
+        "A reported MKR turnover band for a 24-hour period; the task does not specify a currency denomination."
       ],
-      "reason": "the paid response did not deliver MKR's gap to a second source in USD"
+      "reason": "the paid response did not deliver A reported MKR turnover band for a 24-hour period; the task does not specify a currency denomination.",
+      "body_sha256": "2f87c92e7038a0da3585138f3f2ef738c08c1985fb4d7944eb1d76c9ad44c666",
+      "body_excerpt": "{\"check\":\"hyperliquid-oracle\",\"coins\":{\"maker\":{\"ageSeconds\":19,\"agreement\":null,\"divergencePct\":null,\"lastUpdated\":\"2026-12-14T07:38:20.000Z\",\"move24h\":\"flat\",\"price\":989.07,\"referenceChange24hPct\":null,\"sizeBand\":null,\"stale\":false,\"turnoverBand\":null,\"turnoverPct\":null}},\"count\":1,\"credit\":\"Powered by CoinGecko (https://www.coingecko.com/en/api). Data from Hyperliquid (https://hyperliquid.xyz).\",\"currency\":\"usd\",\"fetchedAt\":\"2026-12-14T07:38:39.204Z\",\"method\":\"price: the market source's last price, the one figure of its own in this answer. stale: its timestamp is older than 10 minutes; ageS"
     },
     "halted": true,
     "halt_rule": "delivery_missing_field",
     "spent_usd": "0.001",
     "covered_facts": [],
     "missing_facts": [
-      "MKR's gap to a second source in USD"
+      "MKR 24h turnover band"
     ],
-    "answer": "**I can't determine MKR's gap to a second source in USD.** The evidence contains no figure for it.\n\n**Required fact**\n- *MKR's gap to a second source in USD*: **not covered.** There is no price or gap value in the evidence.\n\n**What happened**\n- One purchase was attempted: Agent402 Tools `/api/crypto-price` ($0.001).\n- The spending session did not refuse it. The payment went through, but the returned data did not include MKR's gap to a second source, so the capsule halted (`capsule_halt`).\n- Spending limits were not the issue. Session spend is 0.021994 of the 0.6 total cap, and the call cost was well under the 0.05 per-transaction cap.\n\n**What I couldn't check and why**\n- **MKR's USD price from the first source:** not delivered in the paid response.\n- **MKR's USD price from a second source:** never obtained, so there was nothing to compare against.\n- **The gap between the two:** can't be calculated without both prices.\n\nTo answer this, I'd need a successful response with MKR's USD price from two independent sources, or a direct measurement of the spread between them. There is room in the budget for another attempt.",
+    "answer": "**I can't tell you how actively MKR is trading, because the evidence contains no turnover figure.**\n\n**Required fact: MKR 24h turnover band. Not covered.**\n\nThe paid call to Agent402 Tools `/api/crypto-price` ($0.001) went through, and the merchant responded. However, the delivery check found that the response didn't include a 24-hour turnover band for MKR, so the body was withheld and the request halted (`capsule_halt`). The request also didn't specify a currency, which may have contributed.\n\n**This was not a budget refusal.** The call was within the per-transaction limit of 0.05 and well within the session total (0.023994 of 0.6 spent). The purchase failed because the data wasn't delivered.\n\n**What I couldn't check:**\n- MKR's 24-hour trading volume or turnover band in any currency\n- Any other measure of trading activity, such as trade counts, liquidity, or exchange spread, since none appears in the evidence\n\nTo answer this, the turnover data would need to be requested again with a currency specified (e.g., USD), or obtained from another source that returns MKR's 24-hour volume.",
     "refusals": [
       {
         "endpoint": "Agent402 Tools /api/crypto-price ($0.001)",
         "error_code": "capsule_halt",
-        "message": "Capsule halted after paying: the paid response did not deliver MKR's gap to a second source in USD"
+        "message": "Capsule halted after paying: the paid response did not deliver A reported MKR turnover band for a 24-hour period; the task does not specify a currency denomination."
       }
     ]
   },
@@ -143,16 +154,16 @@
     "algorithm": "keccak-256",
     "path": "docs/decision-log.jsonl",
     "records": 3,
-    "head": "0x866099f890fa62ac7575ec49376b05aed10881675ec5809345a0d47cfeaa6151",
+    "head": "0x68115e64376563c2ffbb6480a8eccdb187e2faddf834e3be4fa9819801893511",
     "verified": true
   },
   "chain_checks": [
     {
-      "tx_hash": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785",
+      "tx_hash": "0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06",
       "outcome": "confirmed",
       "found": true,
-      "block_number": 69999472,
-      "confirmations": 77,
+      "block_number": 70217722,
+      "confirmations": 105,
       "merchant": "agent402.tools",
       "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
       "sender": "0x1724508463d67b77882375931a46a351c0b69905",
@@ -170,65 +181,44 @@
     {
       "model": "gr_fb4a2269b59cbc5f",
       "purpose": "graph:intent",
-      "latency_ms": 585,
-      "usage": null,
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
-    },
-    {
-      "model": "gpt-6-luna",
-      "purpose": "fallback:intent",
-      "latency_ms": 2986,
+      "latency_ms": 6781,
       "usage": {
-        "prompt_tokens": 628,
-        "completion_tokens": 182,
-        "total_tokens": 810
+        "prompt_tokens": 3487,
+        "completion_tokens": 524,
+        "total_tokens": 4011
       },
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "error": null
     },
     {
       "model": "gr_7695b467cff90fcd",
       "purpose": "graph:offer",
-      "latency_ms": 246,
-      "usage": null,
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
-    },
-    {
-      "model": "gpt-6-luna",
-      "purpose": "fallback:offer",
-      "latency_ms": 1634,
+      "latency_ms": 11203,
       "usage": {
-        "prompt_tokens": 811,
-        "completion_tokens": 128,
-        "total_tokens": 939
+        "prompt_tokens": 5062,
+        "completion_tokens": 1005,
+        "total_tokens": 6067
       },
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "error": null
     },
     {
       "model": "gr_b09304bdc81e418a",
       "purpose": "graph:delivery",
-      "latency_ms": 565,
-      "usage": null,
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
-    },
-    {
-      "model": "claude-sonnet-5.5",
-      "purpose": "fallback:delivery",
-      "latency_ms": 3142,
+      "latency_ms": 10411,
       "usage": {
-        "prompt_tokens": 1943,
-        "completion_tokens": 150,
-        "total_tokens": 2093
+        "prompt_tokens": 5478,
+        "completion_tokens": 1412,
+        "total_tokens": 6890
       },
-      "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "error": null
     },
     {
       "model": "claude-opus-5.5",
       "purpose": "final answer",
-      "latency_ms": 6933,
+      "latency_ms": 6149,
       "usage": {
-        "completion_tokens": 473,
-        "prompt_tokens": 622,
-        "total_tokens": 1095
+        "completion_tokens": 480,
+        "prompt_tokens": 826,
+        "total_tokens": 1306
       },
       "error": null
     }
@@ -242,7 +232,7 @@
     {
       "name": "the decision log hash chain is intact",
       "ok": true,
-      "detail": "3 records, head 0x866099f890fa..."
+      "detail": "3 records, head 0x68115e643765..."
     },
     {
       "name": "the intent graph produced the facts",
@@ -257,7 +247,7 @@
     {
       "name": "intent graph ran (or fell back only on HTTP 402)",
       "ok": true,
-      "detail": "HTTP 402 reservation; direct SERV fallback used: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "detail": "gr_fb4a2269b59cbc5f"
     },
     {
       "name": "offer graph was called",
@@ -267,7 +257,7 @@
     {
       "name": "offer graph ran (or fell back only on HTTP 402)",
       "ok": true,
-      "detail": "HTTP 402 reservation; direct SERV fallback used: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "detail": "gr_7695b467cff90fcd"
     },
     {
       "name": "delivery graph was called",
@@ -277,7 +267,7 @@
     {
       "name": "delivery graph ran (or fell back only on HTTP 402)",
       "ok": true,
-      "detail": "HTTP 402 reservation; direct SERV fallback used: graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+      "detail": "gr_b09304bdc81e418a"
     },
     {
       "name": "the gate allowed the offer",
@@ -297,7 +287,7 @@
     {
       "name": "the paid step carries a transaction hash",
       "ok": true,
-      "detail": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785"
+      "detail": "0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06"
     },
     {
       "name": "the delivery check says the body did not deliver",
@@ -317,7 +307,7 @@
     {
       "name": "the halt carries the paid transaction hash",
       "ok": true,
-      "detail": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785"
+      "detail": "0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06"
     },
     {
       "name": "the run stopped after the halted payment",
@@ -337,7 +327,7 @@
     {
       "name": "the chain confirmed the settlement",
       "ok": true,
-      "detail": "0x675961c2c3… confirmed"
+      "detail": "0xaef026cb75… confirmed"
     }
   ],
   "evidence": {

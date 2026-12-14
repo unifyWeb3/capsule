@@ -55,8 +55,8 @@ the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBA
    delivered, BLOCK refused before a signature, HALT paid and stopped. Each graph call says
    whether it ran live or fell back, with its `gr_…` id and request id.
 2. Check the two settlements on Base:
-   [ALLOW `0xcf58…768b`](https://basescan.org/tx/0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b)
-   and [HALT `0x6759…a785`](https://basescan.org/tx/0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785).
+   [ALLOW `0xa293…3c59d`](https://basescan.org/tx/0xa293aedfde7bcce045c220cc6b857a59c94791c91790a11a7101d8523ec3c59d)
+   and [HALT `0xaef0…fc06`](https://basescan.org/tx/0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06).
    BLOCK has no transaction, by design.
 3. Read the receipts: [ALLOW](docs/runs/expansion/allow/manifest.json),
    [BLOCK](docs/runs/expansion/block/manifest.json), [HALT](docs/runs/expansion/halt/manifest.json).
@@ -65,11 +65,13 @@ the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBA
 4. Try to fool the code gate at `/lifecycle#try`: paste a 402, set the caps, and watch the
    money rules answer without a graph or a payment.
 
-**The one honest gap.** HALT's three graph calls were attempted against the real graph
-ids, but SERV estimated a maximum cost of $1.11 for each run and the balance at the time
-was $1.08. All three traces say `direct SERV (fallback)` and keep the 402. ALLOW's three
-calls and BLOCK's two ran live. The page and the manifests say the same thing; no trace
-is presented as a graph run when it was a fallback.
+**Every graph call in the three runs ran on the real graphs (8 of 8).** HALT's first recording
+(2026-12-13) fell back to direct SERV on a credit estimate; it was re-run on 2026-12-14 once the
+balance covered it. Two things are worth knowing about how the final runs were obtained, and both
+are in [`docs/EXPANSION.md` section 15](docs/EXPANSION.md): the live offer graph blocked some
+attempts before any payment (a blocked attempt costs only graph pennies and was retried; ALLOW took
+2 attempts, HALT 3), and the wording of each fact was chosen by measuring the live graphs without
+paying.
 
 ### The gates are scored, and the first run is kept
 
@@ -127,7 +129,7 @@ npm run demo:halt         # C only
 | --- | --- | --- |
 | **A — ALLOW** | a $0.001 `agent402.tools` `/api/crypto-price` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
 | **B — BLOCK** | an affordable $0.02 offer cannot answer 30-day realized volatility; the offer graph blocks it before a signature exists | a refusal Capsule made, not a cap mechanic |
-| **C — HALT** | a $0.001 `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` offer promises MKR's gap to a second source; the paid 200 carries MKR's price but `divergencePct: null`, so the delivery gate halts the run | a paid partial delivery stops the spending |
+| **C — HALT** | a $0.001 `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` offer says it returns "turnover and size as bands"; the paid 200 carries MKR's price and 24h move but `turnoverBand: null`, so the delivery graph says not delivered and the run halts | a paid partial delivery stops the spending |
 
 Evidence lands in `docs/runs/expansion/{allow,block,halt}/`: the decision log, receipts,
 `proof.json` with the chain re-read, and a manifest listing every assertion and graph run id.
@@ -142,11 +144,12 @@ written, with the labelled `/v1/partial` fault injection for C), or `catalog` to
 catalog merchants.
 
 **What the HALT payment actually returned.** The merchant answered 200 and charged $0.001. The
-body carried MKR's price (`979.66`) but `divergencePct: null` and `agreement: null`: its second
-source does not cover MKR. The delivery gate called that `not_delivered`, the run halted, and the
-receipt says `capsule_halt`. The 402 is probed and gated once; `kpass` performs its own handshake
-at signing, and a merchant that changes price or payee between the two is outside this round's
-scope.
+body carried MKR's price, age and 24h move, but `turnoverBand`, `sizeBand`, `turnoverPct`,
+`agreement` and `divergencePct` were all null. The delivery graph said `not_delivered`, the run
+halted, and the receipt says `capsule_halt`. The paid body's SHA-256 and its first 600 characters
+are on the delivery record, so the verdict can be checked against what was paid for. The 402 is
+probed and gated once; `kpass` performs its own handshake at signing, and a merchant that changes
+price or payee between the two is outside this round's scope.
 
 **How it pays.** With no dedicated session, the account allowance pays, with no passkey. The
 gate enforces its own per-call cap (`EXPANSION_PER_TX_CAP`, default `0.05`) and the manifest

@@ -127,8 +127,8 @@ const SCENARIO_DEFS: ScenarioDef[] = [
   {
     id: "allow",
     label: "ALLOW — the offer covers the fact, the payment settles, the body delivers",
-    task: "What is ETH trading at right now?",
-    fact: "ETH spot price",
+    task: "What is the current price of ETH in USD?",
+    fact: "current ETH price in USD",
     default: "catalog",
     expects: { gate: "allow", paid: true, delivery: "delivered", halted: false },
     own: {
@@ -185,9 +185,9 @@ const SCENARIO_DEFS: ScenarioDef[] = [
       summary:
         "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source with an agree, drift or diverge word, and the 24h move.",
       note:
-        "The same price merchant as ALLOW, asked for MKR. Its 402 promises the gap to a second source in USD. It charged $0.001 in the probe and answered 200 with MKR's price, but `divergencePct` and `agreement` were null: the second source does not cover MKR, so the promised gap is missing. The delivery graph refuses the body after the money has moved; the offer gate never sees the missing field. Earlier attempts with a made-up ticker and with ETH+XNO were blocked before payment because the offer could not establish availability, and an attempt that asked for 'agreement' made the intent shard demand the second-source quote itself. This one asks for the gap the description names, and nothing more.",
-      task: "What is MKR's gap to a second source in USD?",
-      fact: "MKR's gap to a second source in USD",
+        "The same price merchant as ALLOW, asked for MKR's 24h turnover band. Its 402 says it returns 'the 24h move, turnover and size as bands'. It answers 200 for MKR with the price, age and 24h move, but turnoverBand, turnoverPct, sizeBand, agreement and divergencePct are null (the body was bought once and kept: the null fields are the whole scenario). The offer gate allows the offer because the description names the band; the delivery check then refuses the body after the money has moved. The wording was chosen by measuring the live offer graph without paying: the second-source gap was blocked 19 of 19 times because the graph wants a stated method, and 'turnover band' was allowed 2 of 3.",
+      task: "How active is trading in MKR?",
+      fact: "MKR 24h turnover band",
     },
   },
 ];

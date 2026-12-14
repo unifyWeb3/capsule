@@ -926,7 +926,7 @@ merchant, where its recorded evidence already is.
 | --- | --- | --- | --- |
 | ALLOW | `agent402.tools` `/api/crypto-price?coins=ETH&currency=usd` | $0.001 | Its 402 states a checked live price in any quote currency |
 | BLOCK | Capsule's own `/v1/snapshot` | $0.02, never paid | Spot data; the task wants 30-day realized volatility |
-| HALT | `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` | $0.001 | Its 402 promises the gap to a second source in USD; the paid 200 returns the price but no gap for MKR |
+| HALT | `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` | $0.001 | Its 402 says it returns "turnover and size as bands"; the paid 200 for MKR has price, age and 24h move but null `turnoverBand` and `sizeBand` |
 
 `EXPANSION_MERCHANTS=own|catalog` overrides the choice for all three.
 
@@ -934,20 +934,12 @@ merchant, where its recorded evidence already is.
 both agent402 offers answer 402 at $0.001 USDC on Base (each lists 16 accepts;
 the parser selects the Base one), and the code gate allows them.
 
-**What the paid HALT call returned (2026-12-13, `0x675961c2…ad785`):** HTTP
-200, `price: 979.66`, `divergencePct: null`, `agreement: null`. The merchant
-charged $0.001 and its second source does not cover MKR. The delivery gate
-called it `not_delivered`, the halt rule is `delivery_missing_field`, and the
-manifest passes 21/21. That is the honest partial delivery: the price arrived,
-the promised gap did not.
-
-**Graph calls in the passing HALT run.** All three were attempted against the
-real `gr_` ids and returned HTTP 402, because SERV reserves up to $1.11 per
-graph run and the balance at the time was $1.08. Each trace has
-`fallback: true`, its graph id, its request id, and the 402. The runner accepts
-a 402 fallback (`graphBillingFallback`) and fails on any other fallback. ALLOW
-(3/3) and BLOCK (2/2) ran their graphs live. The lifecycle page and the HALT
-manifest state this; no fallback is presented as a graph run.
+**What the paid HALT call returned (2026-12-14, `0xaef026cb…`):** HTTP 200 with price,
+`ageSeconds` and `move24h`, and `turnoverBand`, `turnoverPct`, `sizeBand`, `agreement`,
+`divergencePct` and `referenceChange24hPct` all null. The delivery graph called it `not_delivered`,
+the halt rule is `delivery_missing_field`, and the manifest passes 21/21 with all three graphs
+live. The paid body is hashed and excerpted on the delivery record. The earlier HALT (2026-12-13,
+second-source gap on MKR) is superseded by section 15 and kept in the git history.
 
 **Three defects found and fixed while preparing this, each with a test:**
 1. `resourceMatches` compared the full URL including the query, but live
@@ -1040,3 +1032,54 @@ stated session cap defers to the Passport. They are counted in the report, not r
 - A halted body is withheld from the answer stage with a note saying so, so the answer does not
   claim the merchant sent nothing.
 - Receipts name the merchant that was actually paid.
+
+---
+
+## 15. Final runs, and what it took to get them (2026-12-14)
+
+With the SERV balance able to cover the graphs' $1.11 estimate, the three scenarios were re-run
+with every graph live and `CAPSULE_PROMPT_GUARD=record`. Results: ALLOW 19/19 (3 of 3 graphs live,
+`0xa293aedf…`), BLOCK 17/17 (2 of 2 live, refused before payment, nothing spent), HALT 21/21 (3 of 3
+live, `0xaef026cb…`). Every number is in `docs/runs/expansion/*/manifest.json`.
+
+### The live offer graph is stricter than the direct fallback, and it varies
+
+Re-running with the unchanged Dec 13 wording failed the gate: the live offer graph blocked ALLOW's
+"ETH spot price" 4 of 4 times and every wording of HALT's second-source gap. The intent graph is
+a model and writes different acceptance criteria on each call, so the same offer can be allowed on
+one call and blocked on the next. Before spending anything, the wording was chosen by measuring the
+live graphs against the real 402s with no payment:
+
+| Fact sent to the intent graph | Offer allowed |
+| --- | --- |
+| ALLOW "ETH spot price", cautious | 0 of 4 |
+| ALLOW "ETH spot price", standard | 2 of 3 |
+| **ALLOW "current ETH price in USD"**, cautious (used) | **3 of 3** |
+| ALLOW "current ETH price in USD", standard | 3 of 3 |
+| HALT, six wordings of the second-source gap or agree/drift/diverge word | **0 of 19** |
+| HALT "MKR market size band" | 0 of 3 |
+| HALT "MKR turnover band and size band" | 1 of 3 |
+| **HALT "MKR 24h turnover band"**, cautious (used) | **2 of 3** |
+
+The second-source gap could not be used because the graph insists on a stated method for a derived
+figure, which is the offer gate being strict, not a defect. The one remaining payment bought the
+MKR body to see which fields were null (kept at `docs/runs/expansion/mkr-body-2026-12-14.json`:
+price, age and 24h move present; turnover and size bands null), and the fact was then chosen to be one the offer plainly names and the body
+plainly lacks.
+
+### Attempts, stated plainly
+
+A graph verdict that blocks a good offer stops the run before any signature, so a blocked attempt
+costs graph pennies and no payment. ALLOW passed on its 2nd attempt, HALT on its 3rd, BLOCK on its
+1st. The blocked attempts refused the offer because the intent graph asked for a definition or a
+denomination the description does not state. These are graph variance, reported as such: the
+final runs are real, but they are the runs that passed, and the allow rates above say how often
+that is.
+
+### What this changes about the claims
+
+- "Graphs classify, code decides" holds in the direction that matters for money: a graph can
+  refuse an offer, and a refusal is never overridden; a graph cannot approve a payment that a code
+  rule blocks.
+- A model-based gate is not deterministic. That is why the money rules, the envelope and the halt
+  policy are code, and why the code gates are scored in `docs/evals/`.

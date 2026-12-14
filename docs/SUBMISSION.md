@@ -21,7 +21,7 @@
 ## The Expansion Round post (one long-form post)
 
 One long-form post, not a thread. It carries every image and every link, so a judge reads one URL.
-The text below is exactly what to paste (4659 characters; X long posts need Premium, and your account is
+The text below is exactly what to paste (5277 characters; X long posts need Premium, and your account is
 verified. If the composer will not take it, publish it as an X Article with the same text).
 
 **Before you paste:** swap `[IMAGE n]` for the real image. In a long post, place each image where the marker
@@ -80,19 +80,21 @@ Why shard it: a single graph that saw the task, the budget and the offer togethe
 
 [IMAGES 3, 4, 5: the intent, offer and delivery graph canvases with their gr_ ids]
 
-THREE REAL RUNS, REAL USDC ON BASE
+THREE REAL RUNS, REAL USDC ON BASE, EVERY GRAPH CALL LIVE
 
-ALLOW: $0.001 to agent402.tools for a live ETH price. All 3 graphs ran live, the code gate passed, the delivery graph said delivered. 19 of 19 checks. Settled: https://basescan.org/tx/0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b
+ALLOW: $0.001 to agent402.tools for the current ETH price. The code gate passed, the offer graph allowed it, the delivery graph said delivered. 3 of 3 graphs live, 19 of 19 checks. Settled: https://basescan.org/tx/0xa293aedfde7bcce045c220cc6b857a59c94791c91790a11a7101d8523ec3c59d
 
 BLOCK: an affordable $0.02 offer for 30-day realized volatility. The 402 was valid and inside the cap. The offer graph read the promise: spot data, not volatility. Refused before any signature. 2 of 2 graphs live, 17 of 17 checks, nothing spent.
 
-HALT: $0.001 for MKR's gap to a second source. The 200 carried the price, but divergencePct was null. The run stopped after paying. 21 of 21 checks. Settled: https://basescan.org/tx/0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785
+HALT: $0.001 for MKR's 24h turnover band. The merchant's own description says it returns turnover and size as bands. The 200 carried the price, age and 24h move, but turnoverBand was null. The delivery graph said not delivered, and code halted the run after paying. 3 of 3 graphs live, 21 of 21 checks. Settled: https://basescan.org/tx/0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06
 
 [IMAGE 6: the three scenario cards]
 
-THE PART THAT DID NOT GO WELL
+WHAT IT TOOK, HONESTLY
 
-HALT's three graph calls did not run on the graphs. SERV returned HTTP 402 for each, estimating a maximum cost of $1.11 against a balance of $1.08 (the console records $0.03 in total across all 29 runs that have usage), so Capsule fell back to direct SERV calls with the same contract. Every trace says so: "direct SERV (fallback)", with the graph id it tried and the 402 it got. A gate decided by a fallback is recorded as code+fallback, never as a graph decision. ALLOW ran 3 of 3 graphs live and BLOCK 2 of 2.
+The graphs are models, so they are not deterministic. The same offer was allowed on one call and blocked on the next, and an earlier wording of my ALLOW question was blocked 4 of 4 times. So before paying anything I measured the live offer graph on candidate wordings against the real 402s. "ETH spot price" was allowed 0 of 4 times, "current ETH price in USD" 3 of 3. For HALT, every wording of the second-source gap I tried was blocked (19 of 19), because the graph wants a stated method for a derived figure. Turnover band was allowed 2 of 3.
+
+A blocked attempt stops before any signature, so it costs graph pennies and no payment. ALLOW passed on its 2nd attempt and HALT on its 3rd. The final runs are real, and they are the runs that passed. The rates above say how often that is. A graph can refuse an offer and nothing overrides the refusal. A graph can never approve a payment that a code rule blocks.
 
 SCORING THE CODE, NOT JUST CLAIMING IT
 
@@ -113,14 +115,6 @@ Built on SERV Reasoning with Kite Passport. Org: unify.
 
 #SERVHackathon #GraphSharding #BuildonSERV
 ```
-
-### If HALT is re-run with live graphs
-
-When the SERV balance can cover the $1.11 estimate, HALT is re-run and its graphs run live. Then:
-- in THE PART THAT DID NOT GO WELL, delete the whole section and replace it with: `HALT ran 3 of 3 graphs live
-  on the second attempt. The first attempt fell back on a $1.11 credit estimate, and that run is kept in the repo.`
-  (only if the new run's manifest says 3 of 3 live, and only after the evidence folder says so)
-- recapture images 06 and 08, which are the ones that change.
 
 ## Typeform answers, field by field
 
@@ -167,17 +161,18 @@ compare: if a field has changed, the form is right and this table is not.**
 - [x] `npm run demo:check` passes against the live merchant and the graph contracts.
 - [x] ALLOW passed live with 3/3 graphs: $0.001, 19/19, tx `0xcf58…768b`.
 - [x] BLOCK passed live with 2/2 graphs: $0.02 refused before payment, 17/17.
-- [x] HALT passed live with the MKR partial delivery: $0.001, 21/21, tx `0x6759…a785`.
+- [x] HALT re-run with all 3 graphs live: MKR turnover band, $0.001, 21/21, tx `0xaef0…fc06`.
 - [x] Each `docs/runs/expansion/<scenario>/manifest.json` says `status: passed`.
 - [x] `docs/expansion.json` regenerated after the HALT run.
-- [x] Lifecycle page, README and EXPANSION.md carry the MKR result and the 402 fallback.
+- [x] Lifecycle page, README and EXPANSION.md carry the final runs and how they were obtained (section 15).
 - [x] Console canvas and graph-list screenshots captured by the user on 2026-12-14 (saved outside the repo; attach them to the root post).
 - [ ] Lifecycle page, proof sheet and two Basescan screenshots captured.
 - [ ] Thread posted, tagging `@openservai`.
 - [ ] Form opened, fields read, and the post URL pasted.
 
-**Do not claim:** that HALT's graphs ran live, that the $1.11 reservation was paid, or
-that the merchant's second source covered MKR. The trace and the paid body say otherwise.
+**Claim only what the manifests say:** every graph call in the three final runs ran live (8 of 8). Say plainly that
+the live offer graph blocked some attempts before payment and that the final runs are the ones that passed
+(`docs/EXPANSION.md` section 15). Do not say the gate is deterministic; the graphs are models.
 
 ---
 

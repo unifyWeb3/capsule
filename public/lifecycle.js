@@ -113,7 +113,11 @@ function objections(scenarios) {
     Objection({
       q: "What if a graph is down, or unfunded?",
       a: raw(
-        `The offer stage fails closed: no verdict, no purchase. Every stage has a direct-SERV fallback with the same output contract, and the trace says <code>direct SERV (fallback)</code> whenever it ran. ${liveGraphs} of ${allGraphs.length} graph calls across the three runs executed on the real graph (ALLOW 3/3, BLOCK 2/2). HALT's ${fallenBack} calls were attempted against the real graph ids and fell back on SERV's $1.11-per-run credit reservation against the balance at the time; the request ids and the 402 are in the HALT manifest.`,
+        `The offer stage fails closed: no verdict, no purchase. Every stage has a direct-SERV fallback with the same output contract, and the trace says <code>direct SERV (fallback)</code> whenever it ran. ${
+          fallenBack === 0
+            ? `All ${allGraphs.length} graph calls across the three runs executed on the real graphs.`
+            : `${liveGraphs} of ${allGraphs.length} graph calls across the three runs executed on the real graph; ${fallenBack} fell back to direct SERV, and each says why.`
+        } A live graph can also block a good offer: the offer graph is a model, so some attempts were refused before any payment and retried (the counts are in the repository's EXPANSION.md, section 15).`,
       ),
     }),
     Objection({

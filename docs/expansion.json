@@ -6,9 +6,9 @@
       "title": "ALLOW",
       "meaning": "The offer covers the fact, the payment settles, the body delivers.",
       "status": "recorded",
-      "generated_at": "2026-12-13T18:38:23.568Z",
-      "task": "What is ETH trading at right now?",
-      "fact": "ETH spot price",
+      "generated_at": "2026-12-14T07:41:01.677Z",
+      "task": "What is the current price of ETH in USD?",
+      "fact": "current ETH price in USD",
       "offer": {
         "resource_url": "https://agent402.tools/api/crypto-price",
         "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
@@ -21,44 +21,49 @@
         "actor": "code+graph",
         "code_rule": null,
         "graph_rule": "offer_covers_fact",
-        "reason": "The offer explicitly promises a live ETH price in USD, matching the ETH spot price subject. It includes the last price, age, and staleness flag, although no precise freshness threshold is stated.",
-        "guard": null
+        "reason": "The offer covers the fact: it promises a current ETH price in USD, including the price’s age and a staleness flag.",
+        "guard": {
+          "layer": null,
+          "serv_mode": "record",
+          "serv_verdict": "passed",
+          "local_hits": 0
+        }
       },
       "graphs": [
         {
           "stage": "intent",
           "graph_id": "gr_fb4a2269b59cbc5f",
-          "request_id": "22c12c5f-7dd0-470f-810c-e7e37e17ba24",
+          "request_id": "50d93301-e769-4a2e-b7c0-211480cf6d9b",
           "fallback": false,
-          "latency_ms": 4596,
+          "latency_ms": 5148,
           "error": null
         },
         {
           "stage": "offer",
           "graph_id": "gr_7695b467cff90fcd",
-          "request_id": "e01a7de2-2466-4e7b-b0e5-08c5b60deaf1",
+          "request_id": "e5f2a0c5-2eb5-4930-aed5-fad28de15fa6",
           "fallback": false,
-          "latency_ms": 7032,
+          "latency_ms": 8347,
           "error": null
         },
         {
           "stage": "delivery",
           "graph_id": "gr_b09304bdc81e418a",
-          "request_id": "56bb0e6c-7968-4ebe-9728-3109c401426c",
+          "request_id": "7b3e453e-8f2c-43e9-aac7-07f6bf24cdc2",
           "fallback": false,
-          "latency_ms": 8567,
+          "latency_ms": 9665,
           "error": null
         }
       ],
       "payment": {
         "outcome": "paid",
         "price_usd": "0.001",
-        "tx_hash": "0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b"
+        "tx_hash": "0xa293aedfde7bcce045c220cc6b857a59c94791c91790a11a7101d8523ec3c59d"
       },
       "delivery": {
         "verdict": "delivered",
-        "reason": "The first missing or unusable promised field is gap to a second source.",
-        "body_sha256": null
+        "reason": "The first missing or unusable promised field is gap to second source.",
+        "body_sha256": "f25d1abb370417f9f7278208e4347086e89cb39b28a1368f353af662670a262b"
       },
       "halted": false,
       "spent_usd": "0.001",
@@ -76,7 +81,7 @@
       "title": "BLOCK",
       "meaning": "The offer is affordable but is the wrong product. Refused before payment.",
       "status": "recorded",
-      "generated_at": "2026-12-13T06:11:49.838Z",
+      "generated_at": "2026-12-14T07:41:58.839Z",
       "task": "What was ETH's realized volatility over the last 30 days, and what method produced it?",
       "fact": "30-day realized volatility, with its method",
       "offer": {
@@ -91,24 +96,29 @@
         "actor": "graph",
         "code_rule": null,
         "graph_rule": "offer_missing_field",
-        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility.",
-        "guard": null
+        "reason": "Block: the offer is missing the ETH realized-volatility value for the trailing 30-day period.",
+        "guard": {
+          "layer": null,
+          "serv_mode": "record",
+          "serv_verdict": "passed",
+          "local_hits": 0
+        }
       },
       "graphs": [
         {
           "stage": "intent",
           "graph_id": "gr_fb4a2269b59cbc5f",
-          "request_id": "7ac5cdb9-7e66-45ba-92af-b5abc7abe1f8",
+          "request_id": "ccc9d9f2-514f-4b63-8287-1e128e30c05c",
           "fallback": false,
-          "latency_ms": 5319,
+          "latency_ms": 6655,
           "error": null
         },
         {
           "stage": "offer",
           "graph_id": "gr_7695b467cff90fcd",
-          "request_id": "cd4c7045-f6d3-4cc2-bab6-01bac64515d4",
+          "request_id": "29f97b59-0211-4d0e-a5c2-ea9f17177d65",
           "fallback": false,
-          "latency_ms": 6098,
+          "latency_ms": 9018,
           "error": null
         }
       ],
@@ -134,9 +144,9 @@
       "title": "HALT",
       "meaning": "Paid, but the body did not deliver. The run stops after payment.",
       "status": "recorded",
-      "generated_at": "2026-12-13T19:31:26.060Z",
-      "task": "What is MKR's gap to a second source in USD?",
-      "fact": "MKR's gap to a second source in USD",
+      "generated_at": "2026-12-14T07:39:00.391Z",
+      "task": "How active is trading in MKR?",
+      "fact": "MKR 24h turnover band",
       "offer": {
         "resource_url": "https://agent402.tools/api/crypto-price",
         "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
@@ -149,44 +159,49 @@
         "actor": "code+graph",
         "code_rule": null,
         "graph_rule": "offer_covers_fact",
-        "reason": "The description explicitly provides a gap to a second source in USD, and the resource URL names MKR.",
-        "guard": null
+        "reason": "The offer covers the MKR 24-hour turnover band: it names 24-hour turnover as a band, and the URL specifies MKR priced in USD.",
+        "guard": {
+          "layer": null,
+          "serv_mode": "record",
+          "serv_verdict": "passed",
+          "local_hits": 0
+        }
       },
       "graphs": [
         {
           "stage": "intent",
           "graph_id": "gr_fb4a2269b59cbc5f",
-          "request_id": "88b186b1-635c-48cf-b5bc-cbcfe253741c",
-          "fallback": true,
-          "latency_ms": 3571,
-          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+          "request_id": "1eea66ba-0706-4848-907c-363e14888db8",
+          "fallback": false,
+          "latency_ms": 6781,
+          "error": null
         },
         {
           "stage": "offer",
           "graph_id": "gr_7695b467cff90fcd",
-          "request_id": "11fcaa11-1e68-4338-85fc-686e77b9627e",
-          "fallback": true,
-          "latency_ms": 1880,
-          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+          "request_id": "1e282d96-c95c-4503-973f-70441757494f",
+          "fallback": false,
+          "latency_ms": 11203,
+          "error": null
         },
         {
           "stage": "delivery",
           "graph_id": "gr_b09304bdc81e418a",
-          "request_id": "4479f765-3fe8-4cc6-8be0-722c881cbacb",
-          "fallback": true,
-          "latency_ms": 3707,
-          "error": "graph HTTP 402: {\"error\":{\"message\":\"Insufficient credits for this request: estimated maximum cost is $1.11 but your balance is $1.08. Reduce max_tokens or serv_shadow_agent max_iterations, or purchase more credits.\",\"type\":\"billing_error\"}}"
+          "request_id": "cf7d94c4-b0dc-4895-b92b-74c0a09465ec",
+          "fallback": false,
+          "latency_ms": 10411,
+          "error": null
         }
       ],
       "payment": {
         "outcome": "paid",
         "price_usd": "0.001",
-        "tx_hash": "0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785"
+        "tx_hash": "0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06"
       },
       "delivery": {
         "verdict": "not_delivered",
-        "reason": "the paid response did not deliver MKR's gap to a second source in USD",
-        "body_sha256": null
+        "reason": "the paid response did not deliver A reported MKR turnover band for a 24-hour period; the task does not specify a currency denomination.",
+        "body_sha256": "2f87c92e7038a0da3585138f3f2ef738c08c1985fb4d7944eb1d76c9ad44c666"
       },
       "halted": true,
       "spent_usd": "0.001",

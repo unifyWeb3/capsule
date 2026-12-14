@@ -1,0 +1,28 @@
+{
+  "url": "https://agent402.tools/api/crypto-price?coins=MKR&currency=usd",
+  "status": 200,
+  "body": {
+    "check": "hyperliquid-oracle",
+    "coins": {
+      "maker": {
+        "ageSeconds": 11,
+        "agreement": null,
+        "divergencePct": null,
+        "lastUpdated": "2026-12-14T07:32:30.000Z",
+        "move24h": "flat",
+        "price": 985.45,
+        "referenceChange24hPct": null,
+        "sizeBand": null,
+        "stale": false,
+        "turnoverBand": null,
+        "turnoverPct": null
+      }
+    },
+    "count": 1,
+    "credit": "Powered by CoinGecko (https://www.coingecko.com/en/api). Data from Hyperliquid (https://hyperliquid.xyz).",
+    "currency": "usd",
+    "fetchedAt": "2026-12-14T07:32:40.586Z",
+    "method": "price: the market source's last price, the one figure of its own in this answer. stale: its timestamp is older than 10 minutes; ageSeconds: now less that timestamp. divergencePct: the price's gap to the second source in percent; agreement: agree (within 0.25%), drift (within 1%), diverge. referenceChange24hPct: the second source's oracle price now against its perpetual's price a day earlier, in percent, computed here. move24h: the 24h move as a band. A move band reads a percent move as sharp-down (at or below -5%), down (below -1%), flat (within 1%), up (below 5%) or sharp-up; the 7-day edges are twice as wide, the 30-day four times, the one-year ten times. turnoverPct: 24h volume over market cap x 100; turnoverBand: thin (under 1%), normal (under 5%), active (under 20%), heavy. sizeBand (USD only): mega ($100B or more), large ($10B), mid ($1B), small ($100M), micro.",
+    "withdrawn": "change24hPct, volume24h and marketCap are withdrawn (the source's own figures): move24h, turnoverPct, turnoverBand and sizeBand are computed from them here, and referenceChange24hPct is a 24h change computed from the second source."
+  }
+}
