@@ -1086,3 +1086,11 @@ that is.
   rule blocks.
 - A model-based gate is not deterministic. That is why the money rules, the envelope and the halt
   policy are code, and why the code gates are scored in `docs/evals/`.
+
+### Fail closed when no graph runner is configured
+
+An earlier version allowed an offer on the money rules alone when the lifecycle was on but no graph runner
+was supplied (a branch no shipped entry point reached; only a test did). That is the wrong default for a design
+whose claim is that code never approves around a refused semantic check. It now blocks with the rule
+`offer_graph_not_configured`, and `test/lifecycle.test.ts` pins it. The scenario runner always supplies a graph client,
+whose own direct-SERV fallback is recorded as `fallback: true` and as `code+fallback`.

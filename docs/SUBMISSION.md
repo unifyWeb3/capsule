@@ -21,7 +21,7 @@
 ## The Expansion Round post (one long-form post)
 
 One long-form post, not a thread. It carries every image and every link, so a judge reads one URL.
-The text below is exactly what to paste (5087 characters; X long posts need Premium, and your account is
+The text below is exactly what to paste (5305 characters; X long posts need Premium, and your account is
 verified. If the composer will not take it, publish it as an X Article with the same text).
 
 **Before you paste:** swap `[IMAGE n]` for the real image. In a long post, place each image where the marker
@@ -79,7 +79,7 @@ gr_b09304bdc81e418a (delivery)
 
 [IMAGE 2: the three graph canvases with their ids]
 
-Everything that can be a rule is code: parsing the 402, the amount, asset, network, payee and timeout checks, payee screening, the session cap, signing through a Kite Passport, the response envelope (status, empty body, HTML page, error object), the halt policy, and a hash-chained receipt. A graph can refuse an offer and nothing overrides the refusal. A graph can never approve a payment that a code rule has blocked.
+Everything that can be a rule is code: parsing the 402, the amount, asset, network, payee and timeout checks, payee screening, the session cap, signing through a Kite Passport, the response envelope (status, empty body, HTML page, error object), the halt policy, and a hash-chained receipt. A graph can refuse an offer and nothing overrides the refusal. A graph can never approve a payment that a code rule has blocked. If a graph is unavailable, that stage falls back to a direct SERV call with the same output contract and the receipt says so (none of the three final runs needed it); with no graph runner at all, an offer is not paid.
 
 THREE REAL RUNS, REAL USDC ON BASE, EVERY GRAPH CALL LIVE
 

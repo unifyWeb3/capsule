@@ -376,13 +376,18 @@ export class Agent {
             };
           }
         } else {
+          // The lifecycle is on (there is a fact to judge the offer against)
+          // but no graph runner was supplied. Code can check the money rules
+          // and cannot judge whether the offer answers the fact, so it does
+          // not pay on code alone: the stage fails closed.
           gate = {
-            decision: "allow",
+            decision: "block",
             actor: "code",
-            code_rule: null,
+            code_rule: "offer_graph_not_configured",
             graph_rule: null,
             graph_verdict: null,
-            reason: code.reason,
+            reason:
+              "the offer passes the money rules, but no graph runner is configured to judge whether it answers the fact, so it is not paid on code alone",
           };
         }
 

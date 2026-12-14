@@ -35,6 +35,8 @@ async function runScenario(input: {
   serverAmount?: string;
   candidatePrice?: string;
   graphs?: GraphRunner;
+  /** Pass `null` to run a pinned scenario with no graph runner at all. */
+  noGraphs?: boolean;
   description?: string;
   offerGuard?: OfferGuard;
   results: KpassResult[];
@@ -63,7 +65,7 @@ async function runScenario(input: {
       budgetUsd: 0.1,
       maxSteps: 4,
       log,
-      graphs: input.graphs ?? fakeGraphs(),
+      graphs: input.noGraphs ? null : (input.graphs ?? fakeGraphs()),
       offerGuard: input.offerGuard,
       pinnedCandidate: {
         id: "pinned",
@@ -526,4 +528,15 @@ test("evidence: the delivery record keeps a hash of the paid body and its head, 
     createHash("sha256").update(JSON.stringify(body)).digest("hex"),
   );
   assert.ok(purchase.decision.delivery?.body_excerpt?.includes("3100"));
+});
+
+test("fail closed: an offer is never paid on the money rules alone when no graph runner is configured", async () => {
+  const { run, records, kpass } = await runScenario({ noGraphs: true, results: [] });
+  assert.equal(kpass.calls.length, 0, "nothing is paid");
+  assert.deepEqual(run.coveredFacts, []);
+  const refusal = records.find((record) => record.decision.kind === "refusal");
+  assert.ok(refusal);
+  if (!refusal || refusal.decision.kind !== "refusal") return;
+  assert.equal(refusal.decision.gate?.decision, "block");
+  assert.equal(refusal.decision.gate?.code_rule, "offer_graph_not_configured");
 });
