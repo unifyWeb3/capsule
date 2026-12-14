@@ -6,6 +6,7 @@ Settlement: Base mainnet, USDC. Spending limits: Kite Passport.
 
 ## Read the evidence (no account, no key)
 
+- /proof: the proof sheet. Numbered checks with the observed value, read from /proof.json and /expansion.json.
 - /expansion.json: the three Expansion Round runs (ALLOW, BLOCK, HALT), summarised from their receipts. A graph call that fell back to direct SERV says `fallback: true`.
 - /lifecycle: the same runs, plus a free offer gate you can try to fool. No graph is called and no money moves.
 - /proof.json: every attempt, with each payment re-read from the chain.

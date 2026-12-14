@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Capsule: the proof sheet</title>
+    <meta
+      name="description"
+      content="Every check Capsule makes on a recorded run, numbered, with the value it observed and when it checked. Read from /proof.json and /expansion.json; no wallet, no account."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Capsule" />
+    <meta property="og:title" content="Capsule: the proof sheet" />
+    <meta property="og:description" content="Every check Capsule makes on a recorded run, numbered, with the value it observed and when it checked. Read from /proof.json and /expansion.json; no wallet, no account." />
+    <meta property="og:url" content="https://capsule-phi-blond.vercel.app/proof" />
+    <meta name="twitter:title" content="Capsule: the proof sheet" />
+    <meta name="twitter:description" content="Every check Capsule makes on a recorded run, numbered, with the value it observed and when it checked. Read from /proof.json and /expansion.json; no wallet, no account." />
+    <link rel="canonical" href="https://capsule-phi-blond.vercel.app/proof" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:image" content="https://capsule-phi-blond.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Capsule mark: a pill capsule in two tones of teal." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://capsule-phi-blond.vercel.app/og.png" />
+    <meta name="twitter:image:alt" content="The Capsule mark: a pill capsule in two tones of teal." />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <a class="skip" href="#checks">Skip to the checks</a>
+        <div class="upbar">
+      <div class="upbar-inner">
+        <span class="upbar-tag">SERV Hackathon 02 · Kite track</span>
+        <span class="upbar-right">
+          <span class="upbar-item"><i class="dot dot-verified" aria-hidden="true"></i>Record signed</span>
+          <span class="upbar-item">Base mainnet · USDC</span>
+          <a class="upbar-link" href="https://github.com/unifyWeb3/capsule" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </span>
+      </div>
+    </div>
+    <div class="shell">
+      <header>
+        <div class="head-top">
+          <span class="wordmark">
+          <img src="/logo.svg" width="26" height="26" alt="Capsule logo" />
+          Capsule
+        </span>
+                <nav class="site-nav" aria-label="Site">
+          <a href="/">Record</a>
+          <a href="/cost">Limit cost</a>
+          <a href="/runs">Runs</a>
+          <a href="/replay">Replay</a>
+          <a href="/lifecycle">Lifecycle</a>
+          <a href="/proof" aria-current="page">Proof sheet</a>
+          <a href="/docs/security-model">Security model</a>
+        </nav>
+        <a class="nav-cta" href="/verify">Verify your log <span aria-hidden="true">→</span></a>
+        </div>
+        <h1>
+          The proof sheet, <span class="accent">check by check.</span>
+        </h1>
+        <p class="standfirst">
+          Each row is one check, with the value observed and the time it was made. The chain
+          rows are read from Base when this page loads. <strong>No money moves</strong>, and
+          nothing here needs a wallet.
+        </p>
+        <p class="proof-strip" id="sheet-stamp" aria-live="polite"></p>
+      </header>
+
+      <section id="checks" aria-labelledby="checks-h">
+        <h2 id="checks-h">The recorded run <span class="count" id="checks-count"></span></h2>
+        <ol id="checks-body" class="rulelist"><li class="muted">Reading the proof…</li></ol>
+      </section>
+
+      <section id="expansion" aria-labelledby="expansion-h">
+        <h2 id="expansion-h">The Expansion Round runs</h2>
+        <ol id="expansion-body" class="rulelist"><li class="muted">Reading the runs…</li></ol>
+      </section>
+
+      <section id="scope" aria-labelledby="scope-h">
+        <h2 id="scope-h">What this proves, and what it does not</h2>
+        <div class="split-table-wrap">
+          <table class="split-table">
+            <caption class="sr-only">Scope of the proof</caption>
+            <thead><tr><th scope="col">Proves</th><th scope="col">Does not prove</th></tr></thead>
+            <tbody><tr>
+              <td>The log's hash chain is intact. Each settled payment is a real USDC transfer from the session's wallet, of the recorded amount. A refusal left no payment behind. A graph call says whether it ran on the graph or fell back.</td>
+              <td>That a merchant's data is true. That a refusal was right. That the signature is valid: this page shows the key, and <a href="/verify">/verify</a> checks the signature. A refusal is the owner's signed account, not a transaction.</td>
+            </tr></tbody>
+          </table>
+        </div>
+      </section>
+
+          </div>
+
+      <footer class="footer">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <span class="wordmark wordmark-light"><img src="/logo.svg" width="22" height="22" alt="Capsule logo" />Capsule</span>
+            <p class="footer-tag">The record of what an agent did with your money.</p>
+            <p class="footer-note">The chain checks on this page were made when it loaded.</p>
+          </div>
+          <nav class="footer-col" aria-label="Product">
+            <h3>Product</h3>
+            <a href="/">The record</a>
+            <a href="/runs">The runs</a>
+            <a href="/replay">Replay</a>
+            <a href="/lifecycle">Lifecycle</a>
+            <a href="/verify">Verify your log</a>
+            <a href="/components">The components</a>
+          </nav>
+          <nav class="footer-col" aria-label="Docs">
+            <h3>Docs</h3>
+            <a href="/docs/security-model">Security model</a>
+            <a href="/docs/format">The log format</a>
+            <a href="https://github.com/unifyWeb3/capsule/blob/main/docs/ENGINEERING-REVIEW.md" rel="noreferrer">Engineering review</a>
+            <a href="https://github.com/unifyWeb3/capsule/blob/main/docs/ARCHITECTURE.md" rel="noreferrer">Architecture</a>
+          </nav>
+          <nav class="footer-col" aria-label="Elsewhere">
+            <h3>Elsewhere</h3>
+            <a href="https://github.com/unifyWeb3/capsule" rel="noreferrer">GitHub</a>
+            <a href="/proof.json">/proof.json</a>
+            <a href="/decision-log.jsonl">/decision-log.jsonl</a>
+            <a href="/examples/foreign-log.jsonl">Foreign log example</a>
+            <a href="https://docs.gokite.ai/passport" rel="noreferrer">Kite Passport</a>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 unifyWeb3 · MIT</span>
+          <span>Built with SERV Reasoning and Kite Agent Passport</span>
+          <a href="https://capsule-phi-blond.vercel.app" rel="noreferrer">capsule-phi-blond.vercel.app</a>
+        </div>
+      </footer>
+    <script type="module" src="/proof.js"></script>
+  </body>
+</html>

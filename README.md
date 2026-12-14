@@ -50,6 +50,7 @@ the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBA
 
 ### Judge the Expansion Round in 90 seconds
 
+0. Open **`/proof`**: the proof sheet. Numbered checks with the value observed, the chain read at load time, each transaction linked, and an explicit row where a graph call ran on direct SERV.
 1. Open **`/lifecycle`**. Three cards, each read from its own receipts: ALLOW bought and
    delivered, BLOCK refused before a signature, HALT paid and stopped. Each graph call says
    whether it ran live or fell back, with its `gr_…` id and request id.

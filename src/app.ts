@@ -354,10 +354,6 @@ export function createApp(config: AppConfig = readConfig()) {
     );
   });
 
-  app.get("/proof", (_request, response) => {
-    response.redirect("/");
-  });
-
   /**
    * The payment network's own ledger, checked against the recorded run.
    *
@@ -500,6 +496,7 @@ export function createApp(config: AppConfig = readConfig()) {
     "/runs": "runs.html",
     "/run": "run.html",
     "/replay": "replay.html",
+    "/proof": "proof.html",
     "/lifecycle": "lifecycle.html",
     "/components": "components.html",
     "/docs/format": "docs/format.html",

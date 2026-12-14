@@ -62,11 +62,13 @@ const PAGES = [
   ["10-replay", "/replay"],
   ["11-cost", "/cost"],
   ["12-lifecycle", "/lifecycle"],
+  ["13-proof", "/proof"],
 ];
 
 /** The counts that say a page rendered something rather than nothing. */
 const COUNTS = {
   replaySteps: ".replay-steps .replay-step",
+  sheetRows: "#checks-body li.rule-pass, #checks-body li.rule-fail",
   trace: ".trace li",
   record: ".record li",
   runcards: ".runcard",
@@ -98,6 +100,7 @@ const MUST_CONTAIN = {
   "09-components": ["record"],
   "11-cost": ["costfacts"],
   "12-lifecycle": ["scenarios", "moments", "objections", "presets"],
+  "13-proof": ["sheetRows"],
 };
 
 const VIEWPORTS = [
