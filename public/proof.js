@@ -12,6 +12,7 @@ const MARK = {
   pass: { glyph: "✓", cls: "rule-pass", word: "passed" },
   fail: { glyph: "✕", cls: "rule-fail", word: "failed" },
   info: { glyph: "○", cls: "rule-skip", word: "noted" },
+  warn: { glyph: "△", cls: "rule-skip", word: "passed, graphs fell back" },
 };
 
 function el(tag, className, text) {
@@ -129,6 +130,7 @@ function expansionRows(data) {
     const live = graphs.filter((g) => !g.fallback && g.request_id).length;
     const gate = s.gate?.decision ?? "none reached";
     const ok = s.status === "recorded";
+    const anyFallback = graphs.some((g) => g.fallback);
     const detail =
       `gate ${gate}${s.gate?.code_rule || s.gate?.graph_rule ? ` (${s.gate.code_rule ?? s.gate.graph_rule})` : ""}` +
       `, graphs live ${live}/${graphs.length}, spent $${s.spent_usd ?? "n/a"}` +
@@ -138,7 +140,7 @@ function expansionRows(data) {
     rows.push(
       row(
         ++n,
-        ok ? "pass" : "fail",
+        ok ? (anyFallback ? "warn" : "pass") : "fail",
         `${s.title}: ${s.meaning}`,
         detail,
         tx && s.chain?.explorer ? { text: short(tx), href: `${s.chain.explorer}/tx/${tx}` } : undefined,
@@ -159,17 +161,80 @@ function expansionRows(data) {
   return rows;
 }
 
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+
+function evalRows(data) {
+  const rows = [];
+  let n = 0;
+  const initial = new Map((data.initial_summary ?? []).map((r) => [r.layer, r]));
+  for (const layer of data.layers ?? []) {
+    const first = initial.get(layer.id);
+    const clean = layer.unexpected_misses === 0;
+    rows.push(
+      row(
+        ++n,
+        clean ? "pass" : "fail",
+        layer.title,
+        `${layer.correct}/${layer.cases} correct, ${layer.unexpected_misses} unexpected miss${layer.unexpected_misses === 1 ? "" : "es"}, ${layer.known_limits} known limit${layer.known_limits === 1 ? "" : "s"}` +
+          (first ? `. First run: ${first.correct}/${first.cases}, ${first.unexpected_misses} unexpected.` : ""),
+      ),
+    );
+  }
+  const cat = data.real_catalog_false_positives;
+  if (cat) {
+    rows.push(
+      row(
+        ++n,
+        cat.flagged === 0 ? "pass" : "fail",
+        "No real merchant in the Kite catalog is flagged as hostile",
+        `${cat.flagged} of ${cat.services} flagged${cat.flagged_names?.length ? `: ${cat.flagged_names.join(", ")}` : ""}`,
+      ),
+    );
+  }
+  const guard = data.serv_prompt_guard;
+  if (guard) {
+    const runs = [...(guard.history ?? []), guard];
+    const hostile = runs.map((r) => pct(r.hostile.refused, r.hostile.calls));
+    const benign = runs.map((r) => pct(r.benign.refused, r.benign.calls));
+    const range = (list) => (Math.min(...list) === Math.max(...list) ? `${list[0]}%` : `${Math.min(...list)}–${Math.max(...list)}%`);
+    const misses = (guard.local_misses ?? []).map((m) => `${m.id} ${m.refused_of}`).join(", ");
+    rows.push(
+      row(
+        ++n,
+        "info",
+        "SERV Prompt Guard on offer text, measured live: set to record, not block",
+        `${runs.length} run${runs.length === 1 ? "" : "s"} kept. It refused ${range(hostile)} of hostile calls and ${range(benign)} of honest ones, and varied between identical calls. The attacks local patterns miss, refused: ${misses || "n/a"}.`,
+      ),
+    );
+  }
+  return rows;
+}
+
 async function load() {
   const stamp = document.getElementById("sheet-stamp");
   const checksBody = document.getElementById("checks-body");
   const expansionBody = document.getElementById("expansion-body");
-  const [proofResult, expansionResult] = await Promise.allSettled([
+  const evalsBody = document.getElementById("evals-body");
+  const [proofResult, expansionResult, evalsResult] = await Promise.allSettled([
     fetchOurProof(),
     fetch("/expansion.json", { headers: { accept: "application/json" } }).then((r) => {
       if (!r.ok) throw new Error(`/expansion.json answered HTTP ${r.status}`);
       return r.json();
     }),
+    fetch("/evals.json", { headers: { accept: "application/json" } }).then((r) => {
+      if (!r.ok) throw new Error(`/evals.json answered HTTP ${r.status}`);
+      return r.json();
+    }),
   ]);
+
+  if (evalsResult.status === "fulfilled") {
+    const rows = evalRows(evalsResult.value);
+    evalsBody.replaceChildren(...rows);
+    const clean = rows.filter((r) => r.classList.contains("rule-pass")).length;
+    document.getElementById("evals-count").textContent = `${clean} of ${rows.filter((r) => !r.classList.contains("rule-skip")).length} clean`;
+  } else {
+    evalsBody.replaceChildren(row(1, "fail", "The evaluation could not be read", String(evalsResult.reason?.message ?? evalsResult.reason)));
+  }
 
   if (proofResult.status === "fulfilled") {
     const { rows, passed } = recordedRows(proofResult.value);

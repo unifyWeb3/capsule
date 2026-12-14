@@ -29,10 +29,10 @@
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body>
-    <a class="skip" href="#checks">Skip to the checks</a>
+    <a class="skip" href="#expansion">Skip to the checks</a>
         <div class="upbar">
       <div class="upbar-inner">
-        <span class="upbar-tag">SERV Hackathon 02 · Kite track</span>
+        <span class="upbar-tag">Expansion Round · Graph Sharding</span>
         <span class="upbar-right">
           <span class="upbar-item"><i class="dot dot-verified" aria-hidden="true"></i>Record signed</span>
           <span class="upbar-item">Base mainnet · USDC</span>
@@ -69,14 +69,26 @@
         <p class="proof-strip" id="sheet-stamp" aria-live="polite"></p>
       </header>
 
-      <section id="checks" aria-labelledby="checks-h">
-        <h2 id="checks-h">The recorded run <span class="count" id="checks-count"></span></h2>
-        <ol id="checks-body" class="rulelist"><li class="muted">Reading the proof…</li></ol>
+      <section id="expansion" aria-labelledby="expansion-h">
+        <h2 id="expansion-h">The Expansion Round: three scenarios, three graphs</h2>
+        <ol id="expansion-body" class="rulelist"><li class="muted">Reading the runs…</li></ol>
       </section>
 
-      <section id="expansion" aria-labelledby="expansion-h">
-        <h2 id="expansion-h">The Expansion Round runs</h2>
-        <ol id="expansion-body" class="rulelist"><li class="muted">Reading the runs…</li></ol>
+      <section id="evals" aria-labelledby="evals-h">
+        <h2 id="evals-h">The gates, scored <span class="count" id="evals-count"></span></h2>
+        <p class="prose">
+          Labelled cases, with the expected answer written before the gate ran. The first run is
+          kept beside the latest, so the defects it found stay visible. Cases a gate is not
+          designed to catch are counted, not hidden. Cases are in
+          <a href="https://github.com/unifyWeb3/capsule/blob/main/eval/gate-cases.ts"><code>eval/gate-cases.ts</code></a>;
+          data at <a href="/evals.json">/evals.json</a>.
+        </p>
+        <ol id="evals-body" class="rulelist"><li class="muted">Reading the evaluation…</li></ol>
+      </section>
+
+      <section id="checks" aria-labelledby="checks-h">
+        <h2 id="checks-h">The Edition 02 run, kept as provenance <span class="count" id="checks-count"></span></h2>
+        <ol id="checks-body" class="rulelist"><li class="muted">Reading the proof…</li></ol>
       </section>
 
       <section id="scope" aria-labelledby="scope-h">

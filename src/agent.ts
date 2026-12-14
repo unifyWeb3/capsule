@@ -18,6 +18,7 @@ import {
 import { chainByName, DEFAULT_CHAIN_ID, type SettlementChain } from "./chains.js";
 import { toBaseUnits } from "./units.js";
 import { screenEvidenceText, type ShieldHit } from "./guard.js";
+import { OfferGuard, viewOf, type GuardRecord } from "./offer-guard.js";
 import { probeOffer, evaluateOfferCode, type OfferExpectations } from "./offer.js";
 import {
   checkEnvelope,
@@ -61,6 +62,11 @@ export interface AgentOptions {
   log: DecisionLog;
   /** The graph layer. When absent, the run keeps its pre-expansion shape. */
   graphs?: GraphRunner | null;
+  /**
+   * Screens the offer's own text before any graph reads it. The local layer is
+   * free and always on; SERV Prompt Guard is added when it is switched on.
+   */
+  offerGuard?: OfferGuard | null;
   /** The buyer's posture, when the intent graph is not the one setting it. */
   posture?: Posture;
   /** One fixed candidate, used by the scenario runner for determinism. */
@@ -303,6 +309,19 @@ export class Agent {
                 reason: probe.reason,
               };
 
+        // The offer's own text is written by the party being paid. It is
+        // screened after the money rules and before any graph reads it.
+        let guardRecord: GuardRecord | null = null;
+        let guardBlock: { rule: string; reason: string } | null = null;
+        if (code.decision !== "block" && probe.terms) {
+          const guard = this.options.offerGuard ?? new OfferGuard();
+          const screened = await guard.screen(viewOf(probe.terms));
+          guardRecord = screened.guard;
+          if (screened.decision === "block" && screened.rule) {
+            guardBlock = { rule: screened.rule, reason: screened.reason };
+          }
+        }
+
         if (code.decision === "block") {
           gate = {
             decision: "block",
@@ -311,6 +330,15 @@ export class Agent {
             graph_rule: null,
             graph_verdict: null,
             reason: code.reason,
+          };
+        } else if (guardBlock) {
+          gate = {
+            decision: "block",
+            actor: "code",
+            code_rule: guardBlock.rule,
+            graph_rule: null,
+            graph_verdict: null,
+            reason: guardBlock.reason,
           };
         } else if (graphs && probe.terms) {
           // G2 — the offer shard. It sees the fact and the promise, never the
@@ -340,7 +368,7 @@ export class Agent {
           } else {
             gate = {
               decision: "allow",
-              actor: "code+graph",
+              actor: offerStage.trace.fallback ? "code+fallback" : "code+graph",
               code_rule: null,
               graph_rule: offerStage.value.rule,
               graph_verdict: "allow",
@@ -357,6 +385,8 @@ export class Agent {
             reason: code.reason,
           };
         }
+
+        if (guardRecord) gate = { ...gate, guard: guardRecord };
 
         if (gate.decision === "block") {
           const priceUsd = offer?.amount_usd ?? entry.price_usd;
@@ -491,6 +521,19 @@ export class Agent {
           }
         }
 
+        if (delivery) {
+          const quarantined = delivery.rule === "delivery_payload_quarantined";
+          const serialised =
+            typeof envelope.body === "string"
+              ? envelope.body
+              : JSON.stringify(envelope.body ?? null);
+          delivery = {
+            ...delivery,
+            body_sha256: createHash("sha256").update(serialised).digest("hex"),
+            body_excerpt: quarantined ? null : serialised.slice(0, 600),
+          };
+        }
+
         const priceUsd = offer?.amount_usd ?? entry.price_usd;
         const purchase: Decision = {
           kind: "purchase",
@@ -557,6 +600,23 @@ export class Agent {
             covered.add(factToCover);
             attempted.add(factToCover);
           }
+        }
+
+        if (halted && delivery && delivery.rule !== "delivery_payload_quarantined") {
+          // The answer stage must be able to say what happened to the body. It
+          // is withheld, not missing: a halted body is not evidence for the
+          // fact, and the answer should not claim the merchant sent nothing.
+          evidence.push({
+            id: entry.id,
+            label: `${entry.service} ${entry.path}`,
+            data: {
+              withheld_after_halt: true,
+              verdict: delivery.verdict,
+              missing: delivery.missing,
+              body_sha256: delivery.body_sha256 ?? null,
+              note: "The paid body was withheld from the answer because the delivery check failed. The merchant did answer.",
+            },
+          });
         }
 
         if (halted && delivery) {

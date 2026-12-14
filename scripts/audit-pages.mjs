@@ -68,7 +68,7 @@ const PAGES = [
 /** The counts that say a page rendered something rather than nothing. */
 const COUNTS = {
   replaySteps: ".replay-steps .replay-step",
-  sheetRows: "#checks-body li.rule-pass, #checks-body li.rule-fail",
+  sheetRows: "#checks-body li.rule-pass, #checks-body li.rule-fail, #evals-body li.rule-pass, #expansion-body li.rule-pass",
   trace: ".trace li",
   record: ".record li",
   runcards: ".runcard",

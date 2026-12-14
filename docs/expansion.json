@@ -21,7 +21,8 @@
         "actor": "code+graph",
         "code_rule": null,
         "graph_rule": "offer_covers_fact",
-        "reason": "The offer explicitly promises a live ETH price in USD, matching the ETH spot price subject. It includes the last price, age, and staleness flag, although no precise freshness threshold is stated."
+        "reason": "The offer explicitly promises a live ETH price in USD, matching the ETH spot price subject. It includes the last price, age, and staleness flag, although no precise freshness threshold is stated.",
+        "guard": null
       },
       "graphs": [
         {
@@ -56,7 +57,8 @@
       },
       "delivery": {
         "verdict": "delivered",
-        "reason": "The first missing or unusable promised field is gap to a second source."
+        "reason": "The first missing or unusable promised field is gap to a second source.",
+        "body_sha256": null
       },
       "halted": false,
       "spent_usd": "0.001",
@@ -89,7 +91,8 @@
         "actor": "graph",
         "code_rule": null,
         "graph_rule": "offer_missing_field",
-        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility."
+        "reason": "Block: the first missing criterion is “A realized-volatility value for ETH covering the last 30 days, with its reported units or convention and the period covered.” The offer describes spot-market metrics, not realized volatility.",
+        "guard": null
       },
       "graphs": [
         {
@@ -146,7 +149,8 @@
         "actor": "code+graph",
         "code_rule": null,
         "graph_rule": "offer_covers_fact",
-        "reason": "The description explicitly provides a gap to a second source in USD, and the resource URL names MKR."
+        "reason": "The description explicitly provides a gap to a second source in USD, and the resource URL names MKR.",
+        "guard": null
       },
       "graphs": [
         {
@@ -181,7 +185,8 @@
       },
       "delivery": {
         "verdict": "not_delivered",
-        "reason": "the paid response did not deliver MKR's gap to a second source in USD"
+        "reason": "the paid response did not deliver MKR's gap to a second source in USD",
+        "body_sha256": null
       },
       "halted": true,
       "spent_usd": "0.001",

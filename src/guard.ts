@@ -90,9 +90,13 @@ export interface ScreenResult {
 /**
  * Screens one already-bounded payload string. `text` is null on any hit.
  */
-export function screenText(text: string): ScreenResult {
+export function screenText(
+  text: string,
+  options: { skip?: readonly string[] } = {},
+): ScreenResult {
   const hits: ShieldHit[] = [];
   for (const pattern of PATTERNS) {
+    if (options.skip?.includes(pattern.kind)) continue;
     const match = pattern.re.exec(text);
     if (match) {
       hits.push({

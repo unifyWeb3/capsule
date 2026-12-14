@@ -1,0 +1,610 @@
+{
+ "source": "ksearch service list",
+ "captured_at": "2026-12-14",
+ "count": 49,
+ "services": [
+  {
+   "name": "StableUpload",
+   "summary": "Buy an upload slot. Agent uploads file via returned URL.",
+   "tags": [
+    "api",
+    "site",
+    "upload"
+   ]
+  },
+  {
+   "name": "Video Intelligence",
+   "summary": "",
+   "tags": [
+    "async-operation",
+    "expensive",
+    "video-ai"
+   ]
+  },
+  {
+   "name": "anchor-x402",
+   "summary": "USD token price (POST wrapper, body: {symbol} or {chain, contract}) — $0.001 USDC",
+   "tags": [
+    "v1",
+    "timezone",
+    "arc",
+    "price",
+    "random",
+    "rng",
+    "verifiable",
+    "wallet",
+    "token",
+    "attest",
+    "aura",
+    "tx",
+    "datetime",
+    "parsing",
+    "utilities",
+    "usdc",
+    "name",
+    "anchor",
+    "decode",
+    "calldata",
+    "resolve",
+    "dice",
+    "intel",
+    "developer-tools"
+   ]
+  },
+  {
+   "name": "Pieverse",
+   "summary": "PawPilot commerce, x402 v2 exact on Base (eip155:8453) USDC per https://facilitator.pieverse.io/v2/supported; pay URL is per order, POST /api/app/pawpilot-commerce/v1/orders/{order_id}/pay; host admission only.",
+   "tags": []
+  },
+  {
+   "name": "Tripadvisor (via PaySponge)",
+   "summary": "Service: Tripadvisor (https://tripadvisor.x402.paysponge.com/api/v1/location/search)",
+   "tags": [
+    "api",
+    "v1",
+    "location"
+   ]
+  },
+  {
+   "name": "Cloud Speech-to-Text",
+   "summary": "",
+   "tags": [
+    "speech-to-text"
+   ]
+  },
+  {
+   "name": "Cloud Text-to-Speech",
+   "summary": "",
+   "tags": [
+    "free",
+    "cheapest-paid",
+    "text-to-speech"
+   ]
+  },
+  {
+   "name": "StableTube",
+   "summary": "Create a paid StableTube download job. StableTube downloads the video server-side, uploads the mp4 to S3, and returns a temporary StableTube-owned download URL when ready.",
+   "tags": [
+    "download",
+    "api"
+   ]
+  },
+  {
+   "name": "Civic Information",
+   "summary": "",
+   "tags": [
+    "free",
+    "civic-data"
+   ]
+  },
+  {
+   "name": "IP402",
+   "summary": "Paid IP intelligence endpoint returning normalized geolocation and ASN data for a single IPv4 or IPv6 address.",
+   "tags": [
+    "v1",
+    "geo"
+   ]
+  },
+  {
+   "name": "StableVoice",
+   "summary": "Mint a browser recording URL for a StableUpload slot. The recordee speaks optional suggestedText; StableVoice transcodes the audio to MP3 and uploads it to the slot. Use the slot publicUrl as /api/speech referenceAudioUrl. Pass uploadUrlExpiresAt as expiresAt so the recording...",
+   "tags": [
+    "api",
+    "recording-tokens"
+   ]
+  },
+  {
+   "name": "DeepSeek",
+   "summary": "DeepSeek chat completions. Live-verified 2026-08-02: POST /v1/chat/completions returned an x402 v2 HTTP 402 challenge accepting native Avalanche USDC (eip155:43114, 0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E) for $0.00125.",
+   "tags": [
+    "avalanche",
+    "usdc",
+    "deepseek",
+    "chat",
+    "llm",
+    "inference",
+    "nlp"
+   ]
+  },
+  {
+   "name": "StableSocial",
+   "summary": "Services: StableSocial (agentcash). Categories: Social. Social media data for TikTok, Instagram, Facebook, Reddit. Added via GOK-557 (host_not_allowlisted review).",
+   "tags": [
+    "tiktok",
+    "instagram",
+    "facebook",
+    "reddit",
+    "scraping",
+    "social",
+    "data"
+   ]
+  },
+  {
+   "name": "StableMerch",
+   "summary": "Services: StableMerch (agentcash). Categories: Commerce. Create shirts and mugs with custom images and have them shipped. Added via GOK-557 (host_not_allowlisted review).",
+   "tags": []
+  },
+  {
+   "name": "StableCrypto",
+   "summary": "List all stablecoins with mcap and peg data",
+   "tags": [
+    "protocols",
+    "stablecoins",
+    "api",
+    "coingecko",
+    "global",
+    "onchain",
+    "defillama"
+   ]
+  },
+  {
+   "name": "Places API",
+   "summary": "",
+   "tags": [
+    "requires-field-mask",
+    "places"
+   ]
+  },
+  {
+   "name": "Cloud Natural Language",
+   "summary": "",
+   "tags": [
+    "price-tbd",
+    "nlp"
+   ]
+  },
+  {
+   "name": "Otto AI",
+   "summary": "Importance-ranked crypto headlines with per-article source links and publish times, plus a sentiment-scored market brief. Regenerated hourly; meta carries the snapshot's age and a fresh/stale verdict.",
+   "tags": [
+    "domain-age",
+    "funding-rates",
+    "pm-crypto",
+    "chain-status",
+    "dns-lookup",
+    "filtered-news",
+    "fx-rates",
+    "gas-oracle",
+    "pm-markets",
+    "base-ecosystem-news"
+   ]
+  },
+  {
+   "name": "DeltaB PayGate USD1",
+   "summary": "Manual host admission for PayGate/USD1 services.",
+   "tags": []
+  },
+  {
+   "name": "Firecrawl",
+   "summary": "Services: Firecrawl. Categories: Scrape. Endpoints/Status: firecrawl.mpp.tempo.xyz/v1/scrape (Works).",
+   "tags": [
+    "llm",
+    "web",
+    "data",
+    "scraping",
+    "crawling",
+    "extraction"
+   ]
+  },
+  {
+   "name": "x402 Video Gateway",
+   "summary": "Services: x402 Video Gateway (Seedance 2.0). Categories: Video Gen. Verified present in CDP x402 discovery (Base USDC); recent real usage observed (quality.l30DaysTotalCalls=4, lastCalledAt 2026-07-13). Endpoints/Status: https://api.x402video.com/generate/seedance/custom (confirmed a real, model-specific 402 payment challenge on 2026-07-14, returning per-request USDC pricing matching the documented duration x resolution formula; full generation was not verified).",
+   "tags": [
+    "generate",
+    "seedance",
+    "custom",
+    "video-gen"
+   ]
+  },
+  {
+   "name": "Kite Router",
+   "summary": "Kite Router top-up merchant. x402 v2 on Base mainnet (eip155:8453, native USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0x88c0d357C50e7D1E45F38afd9441c68Bd115C708). Pay URL is per-intent: /v1/billing/passport/topups/{intent_id}/pay.",
+   "tags": []
+  },
+  {
+   "name": "Exa (x402)",
+   "summary": "Exa /search endpoint",
+   "tags": [
+    "search",
+    "exa",
+    "web-contents",
+    "scraping",
+    "arc",
+    "usdc",
+    "web-search",
+    "web"
+   ]
+  },
+  {
+   "name": "StableMemes",
+   "summary": "Services: StableMemes (agentcash). Categories: Image Gen. Generate memes — templates, search 1M+ memes, auto-caption, AI meme generation. Added via GOK-557 (host_not_allowlisted review).",
+   "tags": []
+  },
+  {
+   "name": "Exa",
+   "summary": "Services: Exa. Categories: Search. Endpoints/Status: exa.mpp.tempo.xyz/search (Works).",
+   "tags": [
+    "search",
+    "web",
+    "content",
+    "ai-search",
+    "ai"
+   ]
+  },
+  {
+   "name": "StableEmail",
+   "summary": "Services: StableEmail. Categories: Mail. Endpoints/Status: https://stableemail.dev/api/send (Works).",
+   "tags": [
+    "forwarding",
+    "subdomain",
+    "email",
+    "send",
+    "inbox",
+    "social"
+   ]
+  },
+  {
+   "name": "Agent402 Tools",
+   "summary": "What agents keep asking for that nobody serves yet: aggregated, qualified demand clusters from a live agent-demand board, with caller counts and how long each need has persisted. Use it when a seller or an agent is choosing what to build next and wants unmet demand with eviden...",
+   "tags": [
+    "storage",
+    "country-info",
+    "chain-data",
+    "avalanche",
+    "usdc",
+    "chain",
+    "total-supply",
+    "chain-info",
+    "bank-holidays",
+    "block-number",
+    "nonce",
+    "api",
+    "aqi-calc",
+    "block-info",
+    "pending",
+    "developer-tools"
+   ]
+  },
+  {
+   "name": "BlockRun (Arc)",
+   "summary": "Arc-only BlockRun AI gateway: LLM chat, ElevenLabs TTS, DefiLlama prices, multi-chain JSON-RPC and prediction-market search (separate from the blockrun.ai watchlist host). Live-verified 2026-10-05: each featured endpoint returned an x402 v2 HTTP 402 challenge whose only accept is native Arc USDC (eip155:5042, 0x3600000000000000000000000000000000000000, EIP-3009) paying 0x634D274e67DafaF76C54153aa113906a606e1E0B — chat $0.002 (dynamic; example below), speech $0.002, DefiLlama price $0.002, Ethereum RPC $0.003, market search $0.0085.",
+   "tags": [
+    "defillama",
+    "search",
+    "elevenlabs",
+    "openai-compatible",
+    "token-prices",
+    "prices",
+    "chat",
+    "arc",
+    "kalshi",
+    "tts",
+    "audio",
+    "inference",
+    "rpc",
+    "json-rpc",
+    "ethereum",
+    "crypto",
+    "usdc",
+    "prediction-markets",
+    "polymarket",
+    "speech",
+    "llm",
+    "chain-data",
+    "nlp",
+    "developer-tools",
+    "market-data",
+    "text-to-speech"
+   ]
+  },
+  {
+   "name": "StableKey",
+   "summary": "Services: StableKey (agentcash). Categories: Video. VFX-grade neural green-screen unmixing (CorridorKey) — alpha + foreground + RGBA outputs. Added via GOK-557 (host_not_allowlisted review).",
+   "tags": []
+  },
+  {
+   "name": "Bitrefill",
+   "summary": "Search 10,000+ gift card & voucher brands across 180+ countries by name and country. Pay in USDC via x402, no account.",
+   "tags": [
+    "create",
+    "checkout",
+    "info",
+    "detail",
+    "polygon",
+    "topups",
+    "status",
+    "products",
+    "gift-cards",
+    "vouchers",
+    "usdc",
+    "invoice",
+    "pay",
+    "x402",
+    "esims",
+    "search",
+    "shopping"
+   ]
+  },
+  {
+   "name": "Cloud Vision",
+   "summary": "",
+   "tags": [
+    "async-operation",
+    "vision-ai"
+   ]
+  },
+  {
+   "name": "Anthropic",
+   "summary": "Services: Anthropic. Categories: LLM. Endpoints/Status: anthropic.mpp.tempo.xyz/v1/messages (Works).",
+   "tags": [
+    "llm",
+    "claude",
+    "sonnet",
+    "opus",
+    "haiku",
+    "chat",
+    "ai"
+   ]
+  },
+  {
+   "name": "Kite Router (dev)",
+   "summary": "Kite Router top-up merchant, nonprod; paid through Passport staging. x402 v2 on Base mainnet (eip155:8453, native USDC; real funds). Pay URL is per-intent: /v1/billing/passport/topups/{intent_id}/pay.",
+   "tags": []
+  },
+  {
+   "name": "StablePhone",
+   "summary": "Services: StablePhone. Categories: Phone. Endpoints/Status: https://stablephone.dev/api/call (Retest).",
+   "tags": [
+    "phone",
+    "call",
+    "voice",
+    "ai-call",
+    "imessage",
+    "ai",
+    "social"
+   ]
+  },
+  {
+   "name": "Nansen",
+   "summary": "Retrieve token screener data",
+   "tags": [
+    "perp-screener",
+    "analytics",
+    "api",
+    "chains",
+    "smart-money",
+    "tokens",
+    "wallet",
+    "defi",
+    "dex",
+    "pnl",
+    "prediction-market",
+    "v1",
+    "blockchain",
+    "profiler",
+    "onchain",
+    "data"
+   ]
+  },
+  {
+   "name": "DeepNets",
+   "summary": "Funding-source graph for a token: nodes are wallets, edges are first-funding relationships, labeled with exchange attributions where known.",
+   "tags": [
+    "api",
+    "token",
+    "holder-graph"
+   ]
+  },
+  {
+   "name": "Parallel",
+   "summary": "Services: Parallel. Categories: Search. Endpoints/Status: https://parallelmpp.dev/api/search (Works).",
+   "tags": [
+    "web",
+    "extraction",
+    "research",
+    "answers",
+    "search",
+    "ai"
+   ]
+  },
+  {
+   "name": "Storage",
+   "summary": "Services: Storage. Categories: Storage. Endpoints/Status: https://storage.mpp.tempo.xyz/{filename} (Works).",
+   "tags": [
+    "s3",
+    "r2",
+    "objects",
+    "blobs",
+    "files",
+    "storage"
+   ]
+  },
+  {
+   "name": "Weather",
+   "summary": "Instant weather by city name — temperature, feels-like, humidity, wind speed, precipitation, and condition. Just pass a city name; geocoding, data fetching, and response structuring are handled in one call. Global coverage updated every 15 minutes. No API keys, no geocoding se...",
+   "tags": [
+    "weather",
+    "current"
+   ]
+  },
+  {
+   "name": "fal.ai",
+   "summary": "Image generation on fal.ai. Use /fal-ai/flux/schnell for text-to-image. Video endpoints are not supported.",
+   "tags": [
+    "image",
+    "flux",
+    "generation",
+    "ai",
+    "text-to-image",
+    "video",
+    "stable-diffusion",
+    "grok",
+    "media",
+    "image-gen"
+   ]
+  },
+  {
+   "name": "StableStudio",
+   "summary": "Get a client token for direct upload to Vercel Blob",
+   "tags": [
+    "veo",
+    "seedance",
+    "wan",
+    "api",
+    "image",
+    "gpt-image",
+    "grok",
+    "flux",
+    "sora",
+    "upload",
+    "video",
+    "generation",
+    "nano-banana",
+    "ai",
+    "media",
+    "image-gen"
+   ]
+  },
+  {
+   "name": "AgentMail",
+   "summary": "Services: AgentMail. Categories: Mail. Endpoints/Status: mpp.api.agentmail.to/v0/inboxes (Works); mpp.api.agentmail.to/v0/inboxes/.../messages/send (Works). Note: source table's second host value looked truncated as 'pp.api.agentmail.to'; normalized here to mpp.api.agentmail.to.",
+   "tags": [
+    "drafts",
+    "threads",
+    "webhooks",
+    "messaging",
+    "email",
+    "inboxes",
+    "domains",
+    "ai",
+    "social"
+   ]
+  },
+  {
+   "name": "SiteCheck",
+   "summary": "Currency exchange rates from the European Central Bank (about 30 currencies, back to 1999): latest or a given date, amount conversion, or a daily time series between two dates. Source: ECB reference rates via Frankfurter.",
+   "tags": [
+    "books",
+    "btc",
+    "airports",
+    "arxiv",
+    "fees",
+    "tx",
+    "business-days",
+    "api",
+    "address",
+    "parse",
+    "ai-crawlers",
+    "apps",
+    "search"
+   ]
+  },
+  {
+   "name": "StableEnrich",
+   "summary": "FullEnrich People Search — filter by company domain/name/LinkedIn URL, seniority, title, location, skills, and 20+ FullEnrich filters. Default lean roster: companies map + company_id refs; include_employment_history or verbose for full history. $0.15 when results found; free w...",
+   "tags": [
+    "api",
+    "contents",
+    "google-maps",
+    "aerial-view",
+    "reddit",
+    "research",
+    "search",
+    "place-details",
+    "exa",
+    "apollo",
+    "firecrawl",
+    "linkedin",
+    "enrichment",
+    "nearby-search",
+    "data",
+    "social"
+   ]
+  },
+  {
+   "name": "Google Trends (x402Atlas)",
+   "summary": "Google Trends interest over time for a keyword — search popularity worldwide or for one country (geo) over a timeframe from the past hour to 2004-present (default: monthly since 2004), with ready-to-call links to the other Google Trends routes. For keyword research, SEO and de...",
+   "tags": [
+    "related-queries",
+    "trending-now",
+    "related-topics",
+    "demand-data",
+    "trend-over-time",
+    "google-trends",
+    "keyword-research",
+    "geo-targeting",
+    "polygon",
+    "usdc",
+    "seo"
+   ]
+  },
+  {
+   "name": "StableDomains",
+   "summary": "Services: StableDomains (agentcash). Categories: Domains. Added via GOK-557 (host_not_allowlisted review).",
+   "tags": []
+  },
+  {
+   "name": "BigQuery (via SF gateway)",
+   "summary": "",
+   "tags": [
+    "polling",
+    "data-warehouse"
+   ]
+  },
+  {
+   "name": "GEDX402 Chat",
+   "summary": "LLM chat completions API, OpenAI-compatible: POST { messages, max_tokens? } and read choices[0].message.content. No account, no API key. $0.002 USDC for a short prompt on the default model; the 402 quotes the exact amount for your body, and larger models cost more (GET /v1/mod...",
+   "tags": [
+    "llm",
+    "inference",
+    "usdc",
+    "v1",
+    "chat",
+    "base",
+    "micro",
+    "fast",
+    "nlp"
+   ]
+  },
+  {
+   "name": "PrintMoneyLab",
+   "summary": "Korean exchange prices (Upbit, Bithumb) for a single token in KRW",
+   "tags": [
+    "korea",
+    "usd-krw",
+    "v1",
+    "upbit",
+    "bithumb",
+    "fx",
+    "kimchi-premium",
+    "polygon",
+    "usdc",
+    "api",
+    "crypto-prices",
+    "kr-news",
+    "krw-macro-stress",
+    "market-data"
+   ]
+  }
+ ]
+}

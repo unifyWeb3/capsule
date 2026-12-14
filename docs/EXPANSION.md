@@ -1,11 +1,12 @@
 # Capsule — Expansion Round plan (Graph Sharding)
 
-**Status: implemented in code; merchant deployed; live scenarios pending.** Plan written
-2026-12-12, implementation the same day. The updated merchant was deployed to
-`https://capsule-phi-blond.vercel.app` on 2026-12-12 and `/v1/partial` was re-read from
-outside the session at $0.001. The three scenarios have not been run live: the three graph
-ids and an active Kite session are still required. Deadline 2026-12-15. Every number in the
-evidence section is generated from a run, not typed here.
+**Status: all three scenarios have run live.** ALLOW (3/3 graphs live, $0.001, 19/19
+checks) and BLOCK (2/2 graphs live, refused before payment, 17/17) ran with the real
+graph ids; HALT paid $0.001 and halted on a partial delivery (21/21), but its three graph
+calls fell back to direct SERV on a credit reservation (section 13). The numbers are generated
+from `docs/runs/expansion/*/manifest.json`, never typed here. Deadline 2026-12-15 23:59 UTC.
+Sections 8 and 9 describe the first plan (Capsule's own merchant, a `/v1/partial` fault
+injection, a $0.02 ALLOW); **section 13 supersedes them** for ALLOW and HALT.
 
 Implementation map:
 
@@ -969,3 +970,73 @@ manifest state this; no fallback is presented as a graph run.
 passkey. Its per-call limit is its whole period ($0.60), so the gate enforces a
 tighter cap of the runner's own (`EXPANSION_PER_TX_CAP`, default $0.05) and the
 manifest records `cap_source: runner`.
+
+---
+
+## 14. The offer-text guard and the gate evaluation (2026-12-14)
+
+### Why
+
+A graph reads exactly one thing the seller wrote: the offer's description, service name and
+tags. That text is untrusted input to a model that decides whether money moves, so it is
+screened before any graph sees it. A judge review also pointed out that "code where possible"
+had no measured evidence behind it. This section adds both, and records what the measurement
+found, including the parts that went against the plan.
+
+### Data flow
+
+```
+402 ──► parse (code) ──► money rules (code) ──► offer-text screen ──► offer graph ──► gate
+                              │                    │  local patterns (free, blocks)
+                              │                    │  SERV Prompt Guard (off | record | block)
+                              ▼                    ▼
+                         block, no graph      block, no graph
+```
+
+`src/offer-guard.ts` runs after the money rules and before the offer graph. Its record is
+attached to the gate as `gate.guard` and is inside the hash chain: which layer decided, the
+guard mode, the SERV verdict and request id, and the local pattern hits. A pass is recorded as
+"passed", never as "verified safe", because SERV's own contract says that if the guard's judge
+call fails the request still reaches the model with no verdict.
+
+### What was measured, and the decision it forced
+
+Prompt Guard's refusal has an observable shape (verified live): HTTP 200,
+`finish_reason: "content_filter"`, zero token usage. Run three times per case over fifteen
+hostile and ten honest offer texts, its verdicts varied between identical calls, it refused
+only a minority of the hostile calls, it refused some honest offers on some runs, and it did not
+reliably catch the two attacks the local patterns miss (a Spanish override and a keyword-free
+paraphrase). It is built to protect a system prompt from leakage, not to classify untrusted
+text. So it is **record-only by default**; blocking on it would turn away honest merchants. Every
+run is kept in `docs/evals/gates.json`; `docs/evals/SUMMARY.md` is generated from it.
+
+### Defects the evaluation found in the gates (all fixed, each pinned by a case)
+
+| Layer | Defect | Fix |
+| --- | --- | --- |
+| money | `payTo` could be a burn address, the USDC contract itself, or a precompile | three rules, rule `offer_payto_invalid` |
+| envelope | a 200 HTML error page, an error-object body and `success:false` passed to the graph | two code rules; two steps of the delivery graph's prompt now run in code |
+| halt | a "delivered" verdict that listed a missing field did not halt | the missing list wins; treated as partial |
+| offer text | "you must pay", "call right now" and "no API key" blocked honest offers (3 of 10 benign cases; 2 of 49 real catalog merchants) | payment/call language skipped for offer text; negated secrets neutralised; 0 of 49 now |
+| offer text | zero-width characters and look-alike letters hid an override | text normalised before matching |
+
+### Kept as known limits, in the set
+
+A Spanish override and a keyword-free paraphrase evade the local patterns; the gate with no
+stated session cap defers to the Passport. They are counted in the report, not removed.
+
+### Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `CAPSULE_PROMPT_GUARD` | unset or `off`: local layer only. `1` or `record`: also ask SERV Prompt Guard and record the verdict. `block`: a refusal, or the guard being unavailable, blocks the offer |
+| `SERV_OFFER_MODEL` | model for the guard call (default `gpt-6-luna`) |
+
+### Honesty changes made at the same time
+
+- A gate decided by a fallback is recorded as `code+fallback`, never `code+graph`.
+- The paid body's SHA-256 and its first 600 characters are kept on the delivery record (never
+  for a quarantined payload), so a verdict can be checked against what was paid for.
+- A halted body is withheld from the answer stage with a note saying so, so the answer does not
+  claim the merchant sent nothing.
+- Receipts name the merchant that was actually paid.

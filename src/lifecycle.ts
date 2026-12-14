@@ -37,11 +37,18 @@ export interface OfferTerms {
 
 export interface GateRecord {
   decision: "allow" | "block";
-  actor: "code" | "graph" | "code+graph";
+  /**
+   * Who decided. `code+fallback` means the offer graph did not run and a direct
+   * SERV call with the same contract gave the semantic verdict; it is never
+   * recorded as a graph decision.
+   */
+  actor: "code" | "graph" | "code+graph" | "code+fallback";
   code_rule: string | null;
   graph_rule: string | null;
   graph_verdict: "allow" | "block" | null;
   reason: string;
+  /** What screened the offer's own text before any graph read it. */
+  guard?: import("./offer-guard.js").GuardRecord | null;
 }
 
 export interface DeliveryRecord {
@@ -50,6 +57,10 @@ export interface DeliveryRecord {
   covered: string[];
   missing: string[];
   reason: string;
+  /** SHA-256 of the paid body as it was judged, so the verdict can be checked against it. */
+  body_sha256?: string | null;
+  /** The head of the body, so a reader can see what was paid for. Never set for a quarantined payload. */
+  body_excerpt?: string | null;
 }
 
 export interface GraphTrace {

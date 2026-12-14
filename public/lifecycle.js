@@ -131,6 +131,40 @@ function objections(scenarios) {
   ];
 }
 
+/** What the console says is inside each graph. */
+async function insideGraphs() {
+  const response = await fetch("/graphs.json", { headers: { accept: "application/json" } });
+  if (!response.ok) throw new Error(`the graph inventory answered HTTP ${response.status}`);
+  const data = await response.json();
+  const org = data.organization;
+  mount(
+    "inside-body",
+    html`<div class="split-table-wrap">
+        <table class="split-table">
+          <caption class="sr-only">What is inside each graph</caption>
+          <thead>
+            <tr><th scope="col">Graph</th><th scope="col">Its one job</th><th scope="col">Model step</th><th scope="col">Agents</th><th scope="col">Decisions</th><th scope="col">Scripts (no model)</th><th scope="col">Steps per run</th><th scope="col">Runs</th></tr>
+          </thead>
+          <tbody>
+            ${data.graphs.map(
+              (graph) => html`<tr>
+                <th scope="row">${graph.stage}<br /><span class="mono muted">${graph.graph_id}</span></th>
+                <td>${graph.job}</td>
+                <td>${graph.pinned_model}</td>
+                <td>${graph.agents}</td>
+                <td>${graph.decisions}</td>
+                <td>${graph.scripts}</td>
+                <td>${graph.steps_per_run}</td>
+                <td>${graph.completed} of ${graph.runs} completed</td>
+              </tr>`,
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Whole organization: ${org.graphs} graphs, ${org.runs} runs, ${org.completion_rate_pct}% completed, $${org.recorded_cost_usd} recorded cost across ${org.runs_with_usage} runs with usage.</p>`,
+  );
+}
+
 function render(data) {
   const scenarios = data.scenarios ?? [];
   mount("scenarios-body", html`<div class="scenario-grid">${scenarios.map((entry) => ScenarioCard(entry))}</div>`);
@@ -158,3 +192,6 @@ async function load() {
 
 initGate();
 load();
+insideGraphs().catch((error) =>
+  mount("inside-body", failed("The graph inventory could not be loaded", error instanceof Error ? error.message : String(error), { onRetry: () => window.location.reload() })),
+);

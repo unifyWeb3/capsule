@@ -57,6 +57,28 @@ function isEmptyBody(body: unknown): boolean {
   return false;
 }
 
+/** Keys a failure body carries and a data body does not. */
+const FAILURE_KEYS = new Set([
+  "error", "errors", "message", "status", "statuscode", "status_code", "code",
+  "detail", "details", "success", "ok", "timestamp", "path", "request_id",
+]);
+
+/**
+ * A 200 whose whole body is an error report: `{error: "rate limited"}` or
+ * `{success: false, message: "..."}`. A data body that merely carries an
+ * `error: null` field next to its data is not one.
+ */
+export function isErrorObject(body: unknown): boolean {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.some((key) => !FAILURE_KEYS.has(key.toLowerCase()))) return false;
+  const error = record.error ?? record.errors;
+  const hasError =
+    error !== null && error !== undefined && error !== "" && error !== false;
+  return hasError || record.success === false || record.ok === false;
+}
+
 /** The envelope rules. They run before the delivery graph. */
 export function checkEnvelope(envelope: DeliveryEnvelope): EnvelopeCheck {
   if (envelope.http_status < 200 || envelope.http_status > 299) {
@@ -73,7 +95,21 @@ export function checkEnvelope(envelope: DeliveryEnvelope): EnvelopeCheck {
       reason: "the merchant returned no body after payment",
     };
   }
-  return { ok: true, rule: null, reason: "the response is a 2xx with a non-empty body" };
+  if (/html/i.test(envelope.content_type ?? "")) {
+    return {
+      ok: false,
+      rule: "delivery_wrong_content_type",
+      reason: "the merchant answered a paid API call with an HTML page, not data",
+    };
+  }
+  if (isErrorObject(envelope.body)) {
+    return {
+      ok: false,
+      rule: "delivery_error_object",
+      reason: "the merchant answered 2xx with a body that is only an error report",
+    };
+  }
+  return { ok: true, rule: null, reason: "the response is a 2xx with a non-empty, non-error body" };
 }
 
 /** The rule id a non-delivery carries into the receipt. */
@@ -103,6 +139,11 @@ export function haltDecision(
   envelopeRule: string | null,
   missing: string[],
 ): HaltDecision {
+  // A graph that says "delivered" and also lists a missing field has
+  // contradicted itself. The list is the more specific claim, so it wins.
+  if (verdict === "delivered" && missing.length > 0) {
+    return haltDecision("partial", posture, envelopeRule, missing);
+  }
   if (envelopeRule || verdict === "not_delivered") {
     return {
       halt: true,

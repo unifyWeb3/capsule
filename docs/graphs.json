@@ -1,0 +1,49 @@
+{
+  "source": "OpenServ console, Graphs page and each graph's canvas, read from screenshots on 2026-12-14",
+  "note": "Counts are what the console shows for each graph. Agents are model steps, decisions are the decision step, scripts are code nodes that run with no model. Run counts include every run since the graphs were created on 2026-12-12, simulations and checks included, and will grow when scenarios are re-run.",
+  "organization": { "name": "unify", "graphs": 3, "runs": 31, "completion_rate_pct": 93.55, "recorded_cost_usd": 0.03, "runs_with_usage": 29 },
+  "graphs": [
+    {
+      "stage": "intent",
+      "name": "Research fact extraction",
+      "graph_id": "gr_fb4a2269b59cbc5f",
+      "pinned_model": "GPT-6-Luna (set when the graph was created)",
+      "job": "Turn the task and the required facts into acceptance criteria. Sees no offer, price or budget.",
+      "agents": 3,
+      "decisions": 1,
+      "scripts": 2,
+      "steps_per_run": 5,
+      "runs": 16,
+      "completed": 14,
+      "recorded_cost_usd": 0.01
+    },
+    {
+      "stage": "offer",
+      "name": "Offer acceptance check",
+      "graph_id": "gr_7695b467cff90fcd",
+      "pinned_model": "Jev decision step (set when the graph was created)",
+      "job": "Decide whether one offer's own text covers one fact. Sees no task, budget, amount or payee.",
+      "agents": 3,
+      "decisions": 1,
+      "scripts": 2,
+      "steps_per_run": 6,
+      "runs": 12,
+      "completed": 12,
+      "recorded_cost_usd": 0.01
+    },
+    {
+      "stage": "delivery",
+      "name": "Delivery acceptance check",
+      "graph_id": "gr_b09304bdc81e418a",
+      "pinned_model": "Claude Sonnet 5.5 (set when the graph was created)",
+      "job": "Decide whether a paid body kept the offer's promise. Sees no task, session or other merchant.",
+      "agents": 3,
+      "decisions": 0,
+      "scripts": 6,
+      "steps_per_run": 7,
+      "runs": 3,
+      "completed": 3,
+      "recorded_cost_usd": 0.005
+    }
+  ]
+}

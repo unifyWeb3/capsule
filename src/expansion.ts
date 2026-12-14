@@ -61,6 +61,8 @@ export interface ScenarioView {
     code_rule: string | null;
     graph_rule: string | null;
     reason: string | null;
+    /** What screened the offer's own text; null for a run recorded before the guard existed. */
+    guard: { layer: string | null; serv_mode: string | null; serv_verdict: string | null; local_hits: number } | null;
   } | null;
   graphs: GraphTraceView[];
   payment: {
@@ -68,7 +70,7 @@ export interface ScenarioView {
     price_usd: string | null;
     tx_hash: string | null;
   } | null;
-  delivery: { verdict: string | null; reason: string | null } | null;
+  delivery: { verdict: string | null; reason: string | null; body_sha256: string | null } | null;
   halted: boolean;
   spent_usd: string | null;
   checks: { passed: number; total: number } | null;
@@ -206,6 +208,16 @@ export function describeScenario(
           code_rule: asString(gate.code_rule),
           graph_rule: asString(gate.graph_rule),
           reason: asString(gate.reason),
+          guard: (() => {
+            const guard = asObject(gate.guard);
+            if (!guard) return null;
+            return {
+              layer: asString(guard.layer),
+              serv_mode: asString(guard.serv_guard_mode),
+              serv_verdict: asString(guard.serv_guard_verdict),
+              local_hits: Array.isArray(guard.local_hits) ? guard.local_hits.length : 0,
+            };
+          })(),
         }
       : null,
     graphs: Array.isArray(traces)
@@ -232,7 +244,11 @@ export function describeScenario(
         }
       : null,
     delivery: delivery
-      ? { verdict: asString(delivery.verdict), reason: asString(delivery.reason) }
+      ? {
+          verdict: asString(delivery.verdict),
+          reason: asString(delivery.reason),
+          body_sha256: asString(delivery.body_sha256),
+        }
       : null,
     halted: step?.halted === true || asObject(step?.halted) !== null,
     spent_usd: asString(outcome?.spent_usd),

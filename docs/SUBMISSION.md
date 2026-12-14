@@ -28,64 +28,63 @@ models, and the graph list with the three `gr_…` ids visible. The receipts pos
 the lifecycle page and the two Base transactions. Capture the console while logged in;
 the graph ids are not secret, the account is.
 
-**Root (220 characters):**
+**Root (277 characters; a link counts as 23):**
 
-> @openservai Capsule, now with Graph Sharding.
+> @openservai Capsule now runs on Graph Sharding.
 >
-> One purchase, three graphs:
-> • intent → GPT-6-Luna
-> • offer gate → Jev
-> • delivery → Claude Sonnet 5.5
+> One $0.001 purchase, three graphs at three moments:
+> • intent — GPT-6-Luna
+> • offer gate — Jev
+> • delivery — Sonnet 5.5
 >
-> The graphs classify. Code holds the money.
+> Graphs classify. Code holds the money. Real USDC on Base: 1 bought, 1 blocked, 1 halted.
 >
 > Console + receipts ↓
 
-**Reply 1 — the sharding boundary (269 characters):**
+**Reply 1 — what each graph sees (269 characters; a link counts as 23):**
 
 > Each graph gets one job and one view:
-> • intent: task + facts, no offers or budget
-> • offer: one fact + one 402 promise, no amount, payee or session
-> • delivery: one fact + paid body, no task or next purchase
+> • intent: the task and facts, no offers or budget
+> • offer: one fact and one 402 promise, no amount, payee or session
+> • delivery: one fact and the paid body, no task or next purchase
 >
-> Code parses the 402, checks money, signs, hashes, halts.
+> Code parses the 402, checks money, signs, halts.
 
-**Reply 2 — A ALLOW (191 characters):**
+**Reply 2 — A ALLOW (180 characters; a link counts as 23):**
 
 > A — ALLOW
 > $0.001 to agent402.tools for a live ETH price.
-> 3/3 graphs ran live. The code gate passed. Delivery graph: delivered.
+> 3 of 3 graphs ran live. Code gate passed. Delivery graph: delivered.
 >
 > Real USDC on Base: 0xcf58…768b
 > 19/19 checks.
 
-**Reply 3 — B BLOCK (228 characters):**
+**Reply 3 — B BLOCK (209 characters; a link counts as 23):**
 
 > B — BLOCK
 > An affordable $0.02 offer for 30-day realized volatility.
-> The 402 was valid. The price was inside the cap.
-> The offer graph read the promise: spot data, not volatility.
+> The 402 was valid and inside the cap. The offer graph read the promise: spot data, not volatility.
 >
 > Refused before a signature. 17/17 checks.
 
-**Reply 4 — C HALT (215 characters):**
+**Reply 4 — C HALT (200 characters; a link counts as 23):**
 
 > C — HALT
 > $0.001 for MKR's gap to a second source.
 > The 200 carried the price. divergencePct was null.
-> Delivery graph: not_delivered. Code: halt.
+> Delivery check: not delivered. Code: halt.
 >
 > The run stopped after paying. 21/21 checks.
 > 0x6759…a785
 
-**Reply 5 — the evidence (274 characters):**
+**Reply 5 — the evidence (253 characters; a link counts as 23):**
 
 > Receipts, not screenshots:
-> capsule-phi-blond.vercel.app/lifecycle
-> github.com/unifyWeb3/capsule/tree/main/docs/runs/expansion
+> capsule-phi-blond.vercel.app/proof
 >
-> HALT's 3 graph calls fell back on SERV's $1.11 reservation; every trace says so.
-> ALLOW 3/3 and BLOCK 2/2 ran live.
+> We also scored the code gates on labelled cases and kept the first run, defects included.
+>
+> HALT's 3 graph calls fell back on a $1.11 credit estimate. Every trace says so.
 >
 > #SERVHackathon #GraphSharding
 
@@ -99,8 +98,8 @@ the graph ids are not secret, the account is.
 - [x] Each `docs/runs/expansion/<scenario>/manifest.json` says `status: passed`.
 - [x] `docs/expansion.json` regenerated after the HALT run.
 - [x] Lifecycle page, README and EXPANSION.md carry the MKR result and the 402 fallback.
-- [ ] Console canvas screenshot and graph-list screenshot captured (needs the user's login).
-- [ ] Lifecycle page and two Basescan screenshots captured.
+- [x] Console canvas and graph-list screenshots captured by the user on 2026-12-14 (saved outside the repo; attach them to the root post).
+- [ ] Lifecycle page, proof sheet and two Basescan screenshots captured.
 - [ ] Thread posted, tagging `@openservai`.
 - [ ] Form opened, fields read, and the post URL pasted.
 

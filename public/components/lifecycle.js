@@ -86,6 +86,20 @@ export function GraphCalls(props) {
   </ul>`;
 }
 
+/**
+ * What screened the seller's own words, in plain terms. A run recorded before
+ * the guard existed says so rather than implying it was screened.
+ *
+ * @param {{layer: string | null, serv_mode: string | null, serv_verdict: string | null, local_hits: number} | null | undefined} guard
+ */
+function guardWords(guard) {
+  if (!guard) return "not screened (recorded before the guard)";
+  if (guard.layer === "code") return `blocked by local patterns (${guard.local_hits})`;
+  if (guard.layer === "serv_guard") return `blocked by SERV Prompt Guard`;
+  const serv = guard.serv_mode === "off" || !guard.serv_mode ? "SERV guard off" : `SERV guard ${guard.serv_verdict} (${guard.serv_mode})`;
+  return `local clear · ${serv}`;
+}
+
 /** @param {string | null} value */
 function shorten(value) {
   if (!value) return "none";
@@ -117,7 +131,18 @@ function usd(value) {
 export function ScenarioCard(props) {
   const gate = props.gate;
   const ran = props.status !== "not_run";
-  const decidedBy = gate?.actor === "code" ? "code" : gate?.actor === "graph" ? "offer graph" : (gate?.actor ?? "n/a");
+  const DECIDER = {
+    code: "code",
+    graph: "offer graph",
+    "code+graph": "code + offer graph",
+    "code+fallback": "code + direct SERV (fallback, not the graph)",
+  };
+  // An older record may say "code+graph" for a stage that fell back. The trace
+  // beside it is the better witness, so the card never shows a fallback as a
+  // graph decision.
+  const offerTrace = (props.graphs ?? []).find((graph) => graph.stage === "offer");
+  const actor = gate?.actor === "code+graph" && offerTrace?.fallback ? "code+fallback" : gate?.actor;
+  const decidedBy = DECIDER[actor] ?? actor ?? "n/a";
   const rule = gate?.code_rule ?? gate?.graph_rule ?? "n/a";
   return html`<article class="scenario" aria-labelledby="sc-${props.id}">
     <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
@@ -135,6 +160,7 @@ export function ScenarioCard(props) {
               { label: "Gate", value: gate?.decision ?? "none reached" },
               { label: "Decided by", value: decidedBy },
               { label: "Rule", value: rule },
+              { label: "Offer text", value: guardWords(gate?.guard) },
               { label: "Offer price", value: usd(props.offer?.amount_usd) },
               { label: "Spent", value: usd(props.spent_usd) },
               {

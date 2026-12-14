@@ -50,6 +50,13 @@ export interface ProbeResult {
 export const MAX_OFFER_TIMEOUT_SECONDS = 300;
 const ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const ZERO_ADDRESS = /^0x0{40}$/i;
+/** The conventional burn addresses: funds sent here cannot be recovered. */
+const BURN_ADDRESSES = new Set([
+  "0x000000000000000000000000000000000000dead",
+  "0xdeaddeaddeaddeaddeaddeaddeaddeaddeaddead",
+]);
+/** 0x00…00 through 0x00…ff: the precompile range, never a merchant. */
+const PRECOMPILE_ADDRESS = /^0x0{38}[0-9a-f]{2}$/i;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -458,6 +465,25 @@ export function evaluateOfferCode(
     return block(
       "offer_payto_invalid",
       `the offer's payTo is not a usable address: ${terms.pay_to || "(missing)"}`,
+    );
+  }
+  const payTo = terms.pay_to.toLowerCase();
+  if (BURN_ADDRESSES.has(payTo)) {
+    return block(
+      "offer_payto_invalid",
+      `the offer's payTo ${terms.pay_to} is a burn address; money sent there cannot be recovered`,
+    );
+  }
+  if (PRECOMPILE_ADDRESS.test(payTo)) {
+    return block(
+      "offer_payto_invalid",
+      `the offer's payTo ${terms.pay_to} is a precompile address, not a merchant`,
+    );
+  }
+  if (payTo === chain.assetAddress.toLowerCase()) {
+    return block(
+      "offer_payto_invalid",
+      `the offer's payTo is the ${chain.assetSymbol} contract itself; money sent there cannot be recovered`,
     );
   }
   if (expectations.pinnedPayTo && expectations.pinnedHost) {

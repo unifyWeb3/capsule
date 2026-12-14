@@ -38,7 +38,8 @@
     "receipts": "node --env-file-if-exists=.env --import tsx scripts/rebuild-receipts.ts",
     "stamp": "node --env-file-if-exists=.env --import tsx scripts/stamp-session.ts",
     "readme": "node --env-file-if-exists=.env --import tsx scripts/generate-readme.ts",
-    "judge": "node --env-file-if-exists=.env --import tsx scripts/judge.ts"
+    "judge": "node --env-file-if-exists=.env --import tsx scripts/judge.ts",
+    "eval:gates": "node --env-file-if-exists=.env --import tsx scripts/eval-gates.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

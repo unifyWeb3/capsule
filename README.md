@@ -71,6 +71,26 @@ was $1.08. All three traces say `direct SERV (fallback)` and keep the 402. ALLOW
 calls and BLOCK's two ran live. The page and the manifests say the same thing; no trace
 is presented as a graph run when it was a fallback.
 
+### The gates are scored, and the first run is kept
+
+`npm run eval:gates` scores the code gates against labelled cases whose expected answers were
+written before the gates ran (`eval/gate-cases.ts`): the money rules, the delivery envelope, what
+a delivery verdict does to the run, and the offer's own text. It is free, deterministic and needs
+no graph. The first run found real defects (payee screening, an HTML or error-object body passing
+as delivered, a self-contradicting "delivered" verdict, honest offers wrongly blocked), and all
+were fixed; the first run is kept beside the latest in
+[`docs/evals/gates-initial.json`](docs/evals/gates-initial.json) and
+[`docs/evals/gates.json`](docs/evals/gates.json). The table, the cases a gate does not catch, and
+the live SERV Prompt Guard measurement are in
+[`docs/evals/SUMMARY.md`](docs/evals/SUMMARY.md), generated from those files, and shown on
+`/proof`.
+
+The seller's own words are the one place a merchant can speak to a graph, so they are screened
+before any graph reads them: local patterns first (free; a hit blocks), then, if switched on,
+SERV Prompt Guard. Measured live it varied between identical calls and was not reliable enough to
+block on, so it defaults to **record** (`CAPSULE_PROMPT_GUARD=1`): its verdict goes into the
+receipt and blocks nothing. `CAPSULE_PROMPT_GUARD=block` makes a refusal block.
+
 ### Create the three graphs
 
 1. Open [console.openserv.ai](https://console.openserv.ai) → **Graphs** → **New graph**.

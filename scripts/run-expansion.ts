@@ -807,7 +807,7 @@ async function runScenario(
         },
         payer: ctx.payer,
         seller: {
-          name: "Scout (Capsule's x402 merchant)",
+          name: scenario.service,
           pay_to: purchase?.offer?.pay_to ?? terms.pay_to,
         },
         task: scenario.task,
