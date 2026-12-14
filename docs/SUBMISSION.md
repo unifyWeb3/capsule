@@ -4,8 +4,8 @@
 > **Dec 15, 23:59 UTC**. It reuses the Edition 02 build and adds Graph Sharding.
 > The Edition 02 pack is kept below, unchanged, as the record of what was filed in
 > November. The Expansion form is new
-> (`https://openserv.typeform.com/to/jPamvEJA`); its fields are **not verified** yet —
-> open it in a browser before preparing answers.
+> (`https://openserv.typeform.com/to/jPamvEJA`); its 17 fields were parsed on 2026-12-13 and are
+> answered field by field below. Open it once before submitting and trust the form over this file.
 
 ## What the Expansion Round requires
 
@@ -18,75 +18,148 @@
 | Required post | An X post that **shows the console and the graph submission** and explains how the build uses Graph Sharding |
 | Form | `https://openserv.typeform.com/to/jPamvEJA` |
 
-## The Expansion Round X thread
+## The Expansion Round post (one long-form post)
 
-All three scenarios have run and `docs/runs/expansion/` holds their manifests. The images
-are part of the requirement.
+One long-form post, not a thread. It carries every image and every link, so a judge reads one URL.
+The text below is exactly what to paste (4659 characters; X long posts need Premium, and your account is
+verified. If the composer will not take it, publish it as an X Article with the same text).
 
-**Images in the root post:** the console canvas with the three graphs and their pinned
-models, and the graph list with the three `gr_…` ids visible. The receipts post carries
-the lifecycle page and the two Base transactions. Capture the console while logged in;
-the graph ids are not secret, the account is.
+**Before you paste:** swap `[IMAGE n]` for the real image. In a long post, place each image where the marker
+sits. The `[IMAGE ...]` lines are not part of the post.
 
-**Root (277 characters; a link counts as 23):**
+The same text is saved at `/home/unify/.config/opencode/project-notes/capsule/expansion/LONG-POST.txt`.
 
-> @openservai Capsule now runs on Graph Sharding.
->
-> One $0.001 purchase, three graphs at three moments:
-> • intent — GPT-6-Luna
-> • offer gate — Jev
-> • delivery — Sonnet 5.5
->
-> Graphs classify. Code holds the money. Real USDC on Base: 1 bought, 1 blocked, 1 halted.
->
-> Console + receipts ↓
+### Where the images are
 
-**Reply 1 — what each graph sees (269 characters; a link counts as 23):**
+All images are in one folder, numbered in the order they appear:
 
-> Each graph gets one job and one view:
-> • intent: the task and facts, no offers or budget
-> • offer: one fact and one 402 promise, no amount, payee or session
-> • delivery: one fact and the paid body, no task or next purchase
->
-> Code parses the 402, checks money, signs, halts.
+`/home/unify/.config/opencode/project-notes/capsule/expansion/post-images/`
 
-**Reply 2 — A ALLOW (180 characters; a link counts as 23):**
+(From Windows Explorer in WSL: `\\wsl$\<your distro>\home\unify\.config\opencode\project-notes\capsule\expansion\post-images`.)
 
-> A — ALLOW
-> $0.001 to agent402.tools for a live ETH price.
-> 3 of 3 graphs ran live. Code gate passed. Delivery graph: delivered.
->
-> Real USDC on Base: 0xcf58…768b
-> 19/19 checks.
+| # | File (in the folder below) | Where it goes in the post | What it shows |
+| --- | --- | --- | --- |
+| 1 | `01-console-graphs-overview.png` | right under the opening | Your console: 3 graphs, 31 runs, 93.55% completion, org `unify` |
+| 2 | `02-console-graph-list.jpg` | optional; use it for the Typeform file upload | The three graphs listed with agents, decisions and scripts |
+| 3 | `03-console-intent-graph-canvas.jpg` | THE SPLIT | Intent graph canvas, `gr_fb4a2269b59c…`, run list |
+| 4 | `04-console-offer-graph-canvas.jpg` | THE SPLIT | Offer graph canvas, `gr_7695b467cff9…`, run list |
+| 5 | `05-console-delivery-graph-canvas.jpg` | THE SPLIT | Delivery graph canvas, `gr_b09304bdc81e…`, run list |
+| 6 | `06-lifecycle-three-scenarios.png` | THREE REAL RUNS | ALLOW / BLOCK / HALT cards, with `gr_` ids, request ids and the HALT fallback labelled |
+| 7 | `07-lifecycle-inside-each-graph.png` | CHECK IT YOURSELF | Agents, decisions and script nodes in each graph |
+| 8 | `08-proof-expansion-runs.png` | optional | The proof sheet rows for the three scenarios |
+| 9 | `09-proof-gates-scored.png` | SCORING THE CODE | The gate evaluation, first run kept beside the latest |
+| 10, 11 | `10-basescan-allow.png`, `11-basescan-halt.png` | optional, you take these | The two settled transactions (Basescan blocks my automated browser, so open the two links in your own browser and screenshot them) |
 
-**Reply 3 — B BLOCK (209 characters; a link counts as 23):**
+The Capsule pages (6 to 9) were captured from the live site on 2026-12-14. If the scenarios are re-run (see below),
+recapture 06, 07 and 08.
 
-> B — BLOCK
-> An affordable $0.02 offer for 30-day realized volatility.
-> The 402 was valid and inside the cap. The offer graph read the promise: spot data, not volatility.
->
-> Refused before a signature. 17/17 checks.
+### The post
 
-**Reply 4 — C HALT (200 characters; a link counts as 23):**
+```text
+Capsule now runs on Graph Sharding: three SERV graphs decide before an agent's money moves
 
-> C — HALT
-> $0.001 for MKR's gap to a second source.
-> The 200 carried the price. divergencePct was null.
-> Delivery check: not delivered. Code: halt.
->
-> The run stopped after paying. 21/21 checks.
-> 0x6759…a785
+@openservai
 
-**Reply 5 — the evidence (253 characters; a link counts as 23):**
+An AI agent with a wallet will pay for anything that fits inside its cap. Two things slip through a spending limit. An offer can be affordable, on the right network and payable to a valid address, and still be the wrong product. And a 200 response is not delivery: a merchant can take the money and send back a body with the one field you paid for empty.
 
-> Receipts, not screenshots:
-> capsule-phi-blond.vercel.app/proof
->
-> We also scored the code gates on labelled cases and kept the first run, defects included.
->
-> HALT's 3 graph calls fell back on a $1.11 credit estimate. Every trace says so.
->
-> #SERVHackathon #GraphSharding
+Capsule guards one purchase at three moments. Each moment gets its own SERV graph, and plain code sits between them and holds the money.
+
+[IMAGE 1: console, graphs overview]
+
+THE SPLIT
+
+Three graphs, each with one job and one narrow view (images 3 to 5 show each canvas and its gr_ id):
+
+1. intent (GPT-6-Luna): turns the task into acceptance criteria. It never sees an offer, a price or a budget.
+2. offer (Jev decision step): reads one offer's own description against one fact. It never sees the task, the budget, the amount or the payee.
+3. delivery (Claude Sonnet 5.5): reads the paid body against what the offer promised. It never sees the task, the session or any other merchant.
+
+Between them, code does everything that can be a rule: parse the 402, check amount, asset, network, payee and timeout, screen the payee, enforce the session cap, sign through a Kite Passport, check the response envelope (status, empty body, HTML page, error object), apply the halt policy, and write a hash-chained receipt. No model touches those. A graph only classifies what a sentence means, and its verdict is an input to a gate, never the gate.
+
+Why shard it: a single graph that saw the task, the budget and the offer together could be talked into spending. Three blind graphs cannot be steered by each other's data.
+
+[IMAGES 3, 4, 5: the intent, offer and delivery graph canvases with their gr_ ids]
+
+THREE REAL RUNS, REAL USDC ON BASE
+
+ALLOW: $0.001 to agent402.tools for a live ETH price. All 3 graphs ran live, the code gate passed, the delivery graph said delivered. 19 of 19 checks. Settled: https://basescan.org/tx/0xcf58d264c67e36ab52c288bc0250eed9c437d4f88c57102b80981653c54f768b
+
+BLOCK: an affordable $0.02 offer for 30-day realized volatility. The 402 was valid and inside the cap. The offer graph read the promise: spot data, not volatility. Refused before any signature. 2 of 2 graphs live, 17 of 17 checks, nothing spent.
+
+HALT: $0.001 for MKR's gap to a second source. The 200 carried the price, but divergencePct was null. The run stopped after paying. 21 of 21 checks. Settled: https://basescan.org/tx/0x675961c2c358410d1913519eb71cd3c4e2cdb2c5e0c0fd15448491f5c56ad785
+
+[IMAGE 6: the three scenario cards]
+
+THE PART THAT DID NOT GO WELL
+
+HALT's three graph calls did not run on the graphs. SERV returned HTTP 402 for each, estimating a maximum cost of $1.11 against a balance of $1.08 (the console records $0.03 in total across all 29 runs that have usage), so Capsule fell back to direct SERV calls with the same contract. Every trace says so: "direct SERV (fallback)", with the graph id it tried and the 402 it got. A gate decided by a fallback is recorded as code+fallback, never as a graph decision. ALLOW ran 3 of 3 graphs live and BLOCK 2 of 2.
+
+SCORING THE CODE, NOT JUST CLAIMING IT
+
+"Code where possible" should be measured. I wrote labelled cases (expected answers first) for the money rules, the delivery envelope, the halt policy and the offer's own text, and ran the gates on them. The first run found 10 real defects: a payee could be a burn address or the USDC contract itself; an HTML error page or an error object passed as delivery; a "delivered" verdict that listed a missing field did not stop the run; and the offer-text screen blocked honest sellers. All fixed. The first run is kept next to the latest, and no real merchant in the Kite catalog (0 of 49) is flagged as hostile.
+
+I also measured SERV Prompt Guard on offers' own text. It refused only 7 and 8 of 45 hostile calls across two runs, varied between identical calls, refused some honest offers on one run, and missed both attacks the local patterns miss. So it records its verdict in the receipt and does not block.
+
+[IMAGES 7 and 9: what is inside each graph, and the gates scored]
+
+CHECK IT YOURSELF
+
+Live: https://capsule-phi-blond.vercel.app/lifecycle
+Proof sheet, check by check, chain read when the page loads: https://capsule-phi-blond.vercel.app/proof
+Code: https://github.com/unifyWeb3/capsule
+Tamper test: the same signed log, one refused price edited, fails at record 1: https://capsule-phi-blond.vercel.app/verify
+
+Built on SERV Reasoning with Kite Passport. Org: unify.
+
+#SERVHackathon #GraphSharding #BuildonSERV
+```
+
+### If HALT is re-run with live graphs
+
+When the SERV balance can cover the $1.11 estimate, HALT is re-run and its graphs run live. Then:
+- in THE PART THAT DID NOT GO WELL, delete the whole section and replace it with: `HALT ran 3 of 3 graphs live
+  on the second attempt. The first attempt fell back on a $1.11 credit estimate, and that run is kept in the repo.`
+  (only if the new run's manifest says 3 of 3 live, and only after the evidence folder says so)
+- recapture images 06 and 08, which are the ones that change.
+
+## Typeform answers, field by field
+
+Parsed from the form's own field list on 2026-12-13 (17 fields). **Open the form once before submitting and
+compare: if a field has changed, the form is right and this table is not.**
+
+| Field | Required | Answer |
+| --- | --- | --- |
+| Full name | yes | Akolade Abraham Fatoki (as filed in Edition 02) |
+| Email | yes | the email on your OpenServ account |
+| Track | yes | Kite (the track you filed under in Edition 02) |
+| H02 project name | yes | Capsule |
+| H02 email or X handle | yes | the email or `@oxunify` you used in Edition 02 |
+| Project name | yes | Capsule |
+| How did you use graph sharding? Which steps did you split into code, decisions and agents? | yes | see below |
+| GitHub URL | yes | `https://github.com/unifyWeb3/capsule` |
+| OpenServ organization ID or name | yes | `unify` |
+| Project URL | yes | `https://capsule-phi-blond.vercel.app/lifecycle` |
+| X post URL | yes | the new long post's URL (it must explain graph sharding, tag @openservai, include a screenshot) |
+| Data collection enabled? | yes | Yes, but confirm it at `console.openserv.ai/settings/organization` first; I cannot see your account |
+| One additional URL | no | `https://capsule-phi-blond.vercel.app/proof` |
+| Console graph screenshot (file upload) | no | `02-console-graph-list.jpg` (add `03` to `05` if it takes several) |
+| Feedback, quote consent, updates consent | no | your call |
+
+**The graph-sharding answer (paste):**
+
+> I split one agent purchase into three moments and gave each its own SERV graph, with plain code between them.
+> Agents (graphs): intent (GPT-6-Luna) turns the task into acceptance criteria and sees no offer, price or
+> budget; delivery (Claude Sonnet 5.5) reads the paid body against the offer's promise and sees no task,
+> session or other merchant. Decision: the offer graph (Jev decision step) decides whether one offer's own text
+> covers one fact and sees no budget, amount or payee. Code: parsing the 402; amount, asset, network, payee and
+> timeout rules; payee screening; the session cap; signing through a Kite Passport; the response envelope
+> (status, empty body, HTML page, error object); the halt policy; and a hash-chained receipt. A graph only
+> classifies meaning and a code rule that blocks is final. Graphs: gr_fb4a2269b59cbc5f (intent),
+> gr_7695b467cff90fcd (offer), gr_b09304bdc81e418a (delivery). Real USDC on Base: ALLOW (3 of 3 graphs live),
+> BLOCK (2 of 2 live, refused before payment) and HALT (paid, then halted on a partial delivery; its graph
+> calls fell back to direct SERV on a credit estimate, and every trace says so). I also scored the code gates
+> on labelled cases and kept the first run: https://capsule-phi-blond.vercel.app/proof
+
 
 ## Expansion Round checklist
 
