@@ -87,8 +87,7 @@ Kite's public directory, `https://passport.prod.gokite.ai`, and nowhere else (`s
   followed.
 - The directory has 3 seconds to start answering and 5 to finish, and may send 64 KB.
 - It is asked on every check, so a new or revoked key counts at once.
-- If it cannot be reached, keys read in the last 5 minutes are used. After that the signature is
-  `UNVERIFIABLE`. A key revoked during such an outage can be accepted for up to those 5 minutes.
-- "No such agent", a redirect or an unreadable answer is not an outage: nothing kept is used.
+- No key is kept and no `VERIFIED` answer is cached. If the directory cannot be asked, the signature
+  is `UNVERIFIABLE`.
 - A signature by a key the directory lists as retired or revoked is `UNVERIFIABLE`. The date in a
   signature is only its signer's word, so nothing shows that it was made in time.

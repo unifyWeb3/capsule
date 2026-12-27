@@ -32,12 +32,12 @@ const tx = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
 type Verified = Awaited<ReturnType<typeof import("../src/verify-log.js").verifyLogBody>>;
 let verifyLogBody: (body: string, options?: Record<string, unknown>) => Promise<Verified & Record<string, any>>;
 let attest: typeof import("../src/attest.js");
-let forgetPublishedKeys: () => void = () => {};
 
 // ------------------------------------------------------------- the stubs --
 
 interface Paid { from?: string; to?: string; amount?: string; asset?: string }
 let ledger = new Map<string, { status?: string; transfers: Paid[] }>();
+let directoryStatus = 200;
 let chainDown = false;
 let headAt = Date.now();
 let nodeChain = "0x2105";
@@ -87,11 +87,10 @@ before(async () => {
     const did = decodeURIComponent(/agents\/([^/]+)\//.exec(url)?.[1] ?? "");
     const keys = directory(did);
     if (keys === "down") throw new Error("the directory is down");
-    return new Response(JSON.stringify({ data: { keys } }));
+    return new Response(JSON.stringify({ data: { keys } }), { status: directoryStatus });
   }) as typeof fetch;
   verifyLogBody = (await import("../src/verify-log.js")).verifyLogBody as never;
   attest = await import("../src/attest.js");
-  forgetPublishedKeys = (await import("../src/key-directory.js")).forgetPublishedKeys;
 });
 after(() => {
   globalThis.fetch = realFetch;
@@ -106,11 +105,11 @@ const keyFor = (account = agent, patch: Record<string, unknown> = {}) => ({
 let next = 1;
 beforeEach(() => {
   ledger = new Map();
+  directoryStatus = 200;
   chainDown = false;
   headAt = Date.now();
   nodeChain = "0x2105";
   reads = 0;
-  forgetPublishedKeys();
   directory = (did) => (did === DID ? [keyFor()] : []);
 });
 
@@ -372,6 +371,29 @@ test("UNVERIFIABLE: the key directory cannot be read, or has no usable key", asy
   }
 });
 
+test("UNVERIFIABLE: a key revoked during an outage. Yesterday's yes is not repeated", async () => {
+  const log = chain([bought()]);
+  const attestation = await sign(log);
+  assert.equal((await verifyLogBody(text(log), { payer: PAYER, attestation })).status, "VERIFIED");
+  directory = () => "down";
+  await unverifiable(log, { attestation }, /key/i);
+});
+
+test("UNVERIFIABLE: a directory error whose body holds a valid key list. The body does not make it an answer", async () => {
+  const log = chain([bought()]);
+  const attestation = await sign(log);
+  const answered = async () => verifyLogBody(text(log), { payer: PAYER, attestation });
+  assert.equal((await answered()).status, "VERIFIED", "with a 200, this very list is enough");
+  for (const status of [302, 400, 401, 403, 404, 410, 429, 500, 502, 503]) {
+    directoryStatus = status;
+    const proof = await answered();
+    assert.equal(proof.status, "UNVERIFIABLE", `HTTP ${status}`);
+    assert.equal(proof.checks.signature.status, "UNVERIFIABLE", `HTTP ${status}`);
+    assert.match(proof.checks.signature.detail, new RegExp(`HTTP ${status}`));
+    assert.equal(proof.signed_by, null, "the key in the body vouches for nobody");
+  }
+});
+
 test("UNVERIFIABLE: a key that was retired or revoked. The log may be older than that, or not", async () => {
   const log = chain([bought()]);
   const attestation = await sign(log);
@@ -560,7 +582,7 @@ test("HTTP: only VERIFIED is a 200, and an answer that could not be completed is
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/verify?format=json&log=https://logs.example/a.jsonl`;
   try {
     for (const [value, code, cached] of [
-      ["VERIFIED", 200, true], ["INVALID", 422, true], ["UNVERIFIABLE", 422, false], ["throws", 422, false],
+      ["VERIFIED", 200, false], ["INVALID", 422, true], ["UNVERIFIABLE", 422, false], ["throws", 422, false],
     ] as const) {
       status = value;
       const response = await realFetch(`${base}&attestation=https://logs.example/a.json&payer=${PAYER}&did=${DID}`);

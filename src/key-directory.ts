@@ -7,12 +7,9 @@
  *   - one directory, written here, over https. No address in a log or a
  *     signature is ever followed, and neither is a redirect;
  *   - the directory has a few seconds, and its answer has a size limit;
- *   - it is asked every time, so a key that was added or revoked counts at once;
- *   - keys that were read are kept for one purpose: to get through a short
- *     outage. After five minutes they are too old to be believed.
- *
- * An answer is not an outage. "No such agent" or an unreadable list is believed
- * over anything that was kept.
+ *   - it is asked every time and nothing is kept. When it cannot be asked,
+ *     nobody knows whether the key was revoked a minute ago, so the caller has
+ *     to say that, and not repeat an older answer.
  */
 
 /** The only places keys are read from. The dev Passport is a different set of agents. */
@@ -24,10 +21,6 @@ const CONNECT_MS = 3_000;
 const TOTAL_MS = 5_000;
 export const MAX_DIRECTORY_BYTES = 64 * 1024;
 
-/** How long keys that were read may stand in for a directory that cannot be reached. */
-export const CACHE_FALLBACK_MS = 5 * 60_000;
-const MAX_KEPT = 500;
-
 const AGENT = /^did:kite:[A-Za-z0-9._:-]{1,200}$/;
 
 export interface AgentKey {
@@ -38,17 +31,6 @@ export interface AgentKey {
 }
 
 type Listed = Record<string, unknown>;
-
-/** What was read, as it was written, so that a key which ends while it is kept has ended. */
-const kept = new Map<string, { at: number; listed: Listed[] }>();
-
-/** Drops everything that was kept. For tests. */
-export function forgetPublishedKeys(): void {
-  kept.clear();
-}
-
-/** The directory could not be reached, which says nothing about the keys. */
-class Unreachable extends Error {}
 
 /**
  * Active, and nothing says otherwise. A date that cannot be read says otherwise.
@@ -102,13 +84,13 @@ async function askDirectory(did: string, connectMs: number, totalMs: number): Pr
       response = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: stop.signal });
       clearTimeout(connecting);
       if (response.status >= 500 || response.status === 429) {
-        throw new Unreachable(`the Passport directory answered HTTP ${response.status} for ${did}`);
+        throw new Error(`the Passport directory answered HTTP ${response.status} for ${did}`);
       }
       if (!response.ok) throw new Error(`the Passport directory answered HTTP ${response.status} for ${did}`);
       text = await readBounded(response);
     } catch (error) {
-      if (stop.signal.aborted) throw new Unreachable("the Passport directory did not answer in time");
-      if (error instanceof TypeError) throw new Unreachable(`the Passport directory could not be reached: ${error.message}`);
+      if (stop.signal.aborted) throw new Error("the Passport directory did not answer in time");
+      if (error instanceof TypeError) throw new Error(`the Passport directory could not be reached: ${error.message}`);
       throw error;
     }
     let keys: unknown;
@@ -142,20 +124,6 @@ export async function fetchPublishedKeys(
 ): Promise<AgentKey[]> {
   if (!AGENT.test(did)) throw new Error("that is not a Kite agent, so there is no key directory entry for it");
   const now = options.now ?? Date.now();
-  let listed: Listed[];
-  try {
-    listed = await askDirectory(did, options.connectMs ?? CONNECT_MS, options.totalMs ?? TOTAL_MS);
-    kept.delete(did); // so that the newest is always last
-    kept.set(did, { at: now, listed });
-    if (kept.size > MAX_KEPT) kept.delete(kept.keys().next().value!);
-  } catch (error) {
-    const earlier = kept.get(did);
-    if (!(error instanceof Unreachable)) {
-      kept.delete(did);
-      throw error;
-    }
-    if (!earlier || now - earlier.at > CACHE_FALLBACK_MS) throw error;
-    listed = earlier.listed;
-  }
+  const listed = await askDirectory(did, options.connectMs ?? CONNECT_MS, options.totalMs ?? TOTAL_MS);
   return listed.map((key) => toAgentKey(key, now));
 }

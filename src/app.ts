@@ -173,13 +173,10 @@ async function respondWithVerification(
   verifyInFlight += 1;
   try {
     const proof = await verifyLog(logUrl, { budgetUsd: budget, ...options });
-    // A short-lived cache: the chain check for a mined transaction does not
-    // change, and this endpoint makes network calls. Thirty seconds, and no
-    // more — the same window the reader's own head is trusted for, and the
-    // answer carries the time it was made. `stale-while-revalidate` is
-    // deliberately absent, for the same reason.
-    // An answer that could not be completed is not kept: the next one may be.
-    response.set("Cache-Control", proof.status === "UNVERIFIABLE" ? "no-store" : "public, max-age=30");
+    // Only INVALID is kept, for thirty seconds: a contradiction does not go away.
+    // A VERIFIED answer rests on a key that may be revoked at any moment, and an
+    // answer that could not be completed may be completed next time.
+    response.set("Cache-Control", proof.status === "INVALID" ? "public, max-age=30" : "no-store");
     // The free answer: a caller that only looks at the HTTP status must not
     // read INVALID or UNVERIFIABLE as success.
     //

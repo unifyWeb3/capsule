@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { ReadableStream } from "node:stream/web";
-import { CACHE_FALLBACK_MS, MAX_DIRECTORY_BYTES, fetchPublishedKeys, forgetPublishedKeys } from "../src/key-directory.js";
+import { MAX_DIRECTORY_BYTES, fetchPublishedKeys } from "../src/key-directory.js";
 
 const DID = "did:kite:test:agent";
 const KEY = { key_id: "k1", pub_key: "", address: `0x${"ab".repeat(20)}`, status: "active" };
@@ -20,7 +20,6 @@ const keys = (...list: unknown[]) => new Response(JSON.stringify({ data: { keys:
 const read = (now = NOW) => fetchPublishedKeys(DID, { now });
 
 beforeEach(() => {
-  forgetPublishedKeys();
   asked = [];
   answer = () => keys(KEY);
   globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
@@ -108,63 +107,19 @@ test("the directory is asked every time, so a new or revoked key is seen at once
   assert.equal(asked.length, 2);
 });
 
-test("when the directory cannot be reached, keys read in the last few minutes still count, and no longer", async () => {
-  await read();
+test("nothing is repeated from an earlier answer: a key that was good a second ago is not vouched for", async () => {
   for (const failure of [
     () => { throw new TypeError("fetch failed"); },
     () => new Response("", { status: 503 }),
     () => new Response("", { status: 429 }),
+    () => new Response("", { status: 404 }),
+    () => new Response("", { status: 302, headers: { location: "https://evil.test/keys" } }),
+    () => new Response("{}"),
   ]) {
-    answer = failure as never;
-    assert.equal((await read(NOW + CACHE_FALLBACK_MS - 1))[0]?.key_id, "k1");
-    await assert.rejects(read(NOW + CACHE_FALLBACK_MS + 1));
-  }
-});
-
-test("using kept keys does not make them last longer", async () => {
-  await read();
-  answer = () => { throw new TypeError("fetch failed"); };
-  await read(NOW + CACHE_FALLBACK_MS - 1);
-  await assert.rejects(read(NOW + 2 * CACHE_FALLBACK_MS - 2));
-});
-
-test("a revoked key is not brought back by an outage", async () => {
-  await read();
-  answer = () => keys({ ...KEY, status: "revoked" });
-  await read(NOW + 1000);
-  answer = () => { throw new TypeError("fetch failed"); };
-  assert.equal((await read(NOW + 2000))[0]?.active, false);
-});
-
-test("a key that ends while it is kept has ended", async () => {
-  answer = () => keys({ ...KEY, valid_to: new Date(NOW + 60_000).toISOString() });
-  assert.equal((await read())[0]?.active, true);
-  answer = () => { throw new TypeError("fetch failed"); };
-  assert.equal((await read(NOW + 61_000))[0]?.active, false);
-});
-
-test("an answer is not an outage: no such agent, a refusal or a redirect forgets what was kept", async () => {
-  for (const status of [404, 401, 403, 410, 302, 307]) {
-    forgetPublishedKeys();
     answer = () => keys(KEY);
-    await read();
-    answer = () => new Response("", { status, headers: { location: "https://evil.test/keys" } });
-    await assert.rejects(read(NOW + 1000), new RegExp(String(status)));
-    assert.ok(asked.every((request) => request.url.startsWith("https://passport.prod.gokite.ai/")));
-    answer = () => { throw new TypeError("fetch failed"); };
-    await assert.rejects(read(NOW + 2000));
+    assert.equal((await read())[0]?.active, true);
+    answer = failure as never;
+    await assert.rejects(read(NOW + 1000));
   }
-});
-
-test("one agent's kept keys are never used for another", async () => {
-  await read();
-  answer = () => { throw new TypeError("fetch failed"); };
-  await assert.rejects(fetchPublishedKeys("did:kite:test:other", { now: NOW + 1000 }));
-});
-
-test("what is kept is bounded", async () => {
-  for (let n = 0; n < 600; n += 1) await fetchPublishedKeys(`did:kite:test:n${n}`, { now: NOW });
-  answer = () => { throw new TypeError("fetch failed"); };
-  await assert.rejects(fetchPublishedKeys("did:kite:test:n0", { now: NOW + 1 }), "the oldest was let go");
-  assert.equal((await fetchPublishedKeys("did:kite:test:n599", { now: NOW + 1 })).length, 1);
+  assert.ok(asked.every((request) => request.url.startsWith("https://passport.prod.gokite.ai/")));
 });
