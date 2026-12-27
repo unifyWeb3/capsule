@@ -8,6 +8,8 @@ packages/capsule-mcp/dist/
 !.env.example
 .kite-passport/
 .secrets/
+# Capsule's record of payment attempts: local state, not evidence.
+.capsule/
 *.log
 .DS_Store
 notes/

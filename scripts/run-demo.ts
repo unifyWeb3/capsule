@@ -9,6 +9,7 @@ import path from "node:path";
 import { Agent } from "../src/agent.js";
 import { Kpass } from "../src/kpass.js";
 import { ServClient } from "../src/serv.js";
+import { GraphClient } from "../src/graphs.js";
 import { DecisionLog } from "../src/log.js";
 import { fetchPublishedKeys, signLog } from "../src/attest.js";
 import { buildArtifact } from "../src/artifact.js";
@@ -38,6 +39,10 @@ async function main() {
       requiredFacts: REQUIRED_FACTS,
       budgetUsd: Number(process.env.DEMO_BUDGET ?? "0.02"),
       log,
+      // Every purchase needs an approval, and an approval needs a verdict on the
+      // offer. Without this the run refuses everything, which is correct and
+      // useless.
+      graphs: new GraphClient({ calls: serv.calls }),
     },
     kpass,
     serv,

@@ -1,0 +1,220 @@
+{
+  "x402Version": 2,
+  "resource": {
+    "url": "https://agent402.tools/api/crypto-price",
+    "description": "Checked live price for one or many coins in any quote currency: the last price with its age and a staleness flag, the gap to a second source in USD with an agree, drift or diverge word, and the 24h move, turnover and size as bands, answered in under a second. Use it when an agent needs a current crypto price it can trust to size, compare or display, or a cheap read to poll on a schedule. Powered by CoinGecko (https://www.coingecko.com/en/api).",
+    "mimeType": "application/json",
+    "serviceName": "Crypto price",
+    "tags": [
+      "data",
+      "crypto",
+      "price",
+      "market-data",
+      "bitcoin"
+    ]
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "amount": "1000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USD Coin",
+        "version": "2"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "check": {
+            "type": "string"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "coins": {
+            "type": "object",
+            "properties": {
+              "bitcoin": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "count",
+          "check",
+          "credit",
+          "coins"
+        ]
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "amount": "1000",
+      "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "payTo": "J7aN3PLJnTCF5qpEnvJHJsnCjcGuqC2rYtEM8Gv3xwg",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "feePayer": "FAC42xNoVBZctsRJqwNcRZnXCwmGZvfHcZLD7hQPXuwu"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:137",
+      "amount": "1000",
+      "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USD Coin",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:42161",
+      "amount": "1000",
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USD Coin",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:143",
+      "amount": "1000",
+      "asset": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:4663",
+      "amount": "1000",
+      "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "Global Dollar",
+        "version": "1"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:42220",
+      "amount": "1000",
+      "asset": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:57073",
+      "amount": "1000",
+      "asset": "0x2D270e6886d130D724215A266106e6832161EAEd",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:5042",
+      "amount": "1000",
+      "asset": "0x3600000000000000000000000000000000000000",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "stellar:pubnet",
+      "amount": "10000",
+      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "payTo": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "areFeesSponsored": true
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+      "amount": "1000",
+      "asset": "31566704",
+      "payTo": "C7IIHG7SPLPZ5H7ZT6HW3UV2OQMQQE6Y2HBNGZXSLRJULE42BEE2OY2XIE",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "feePayer": "ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "amount": "1000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 604900,
+      "extra": {
+        "name": "GatewayWalletBatched",
+        "version": "1",
+        "verifyingContract": "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee"
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:5042",
+      "amount": "1000",
+      "asset": "0x3600000000000000000000000000000000000000",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 604900,
+      "extra": {
+        "name": "GatewayWalletBatched",
+        "version": "1",
+        "verifyingContract": "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee"
+      }
+    },
+    {
+      "scheme": "batch-settlement",
+      "network": "eip155:8453",
+      "amount": "1000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USD Coin",
+        "version": "2",
+        "receiverAuthorizer": "0x3721824a31197dcDD2984cF43b92B6cc8A87c0Fb",
+        "withdrawDelay": 900,
+        "minDeposit": "10000"
+      }
+    }
+  ]
+}

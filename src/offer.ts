@@ -11,7 +11,7 @@
  * is not something a buyer should have to guess.
  */
 import { keccak256, toHex } from "viem";
-import { fromBaseUnits } from "./units.js";
+import { capInBaseUnits, fromBaseUnits, toBaseUnits } from "./units.js";
 import type { SettlementChain } from "./chains.js";
 import type { OfferTerms } from "./lifecycle.js";
 
@@ -78,6 +78,69 @@ function decodeBase64(value: string): string | null {
     return decoded.trim() ? decoded : null;
   } catch {
     return null;
+  }
+}
+
+/** The same JSON, whatever order its keys were written in. */
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+  if (!isObject(value)) return JSON.stringify(value) ?? "null";
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stable(value[key])}`).join(",")}}`;
+}
+
+/** Everything about one option that decides who is paid, how much, where and how. */
+function paymentIn(option: unknown, version: unknown, chain: SettlementChain): string {
+  if (!isObject(option)) return stable(option);
+  const lower = (value: unknown): unknown => (typeof value === "string" && ADDRESS.test(value) ? value.toLowerCase() : value);
+  return stable({
+    scheme: option.scheme,
+    // x402 v1 writes `base` where v2 writes `eip155:8453`.
+    network: option.network === chain.id ? chain.network : option.network,
+    asset: lower(option.asset),
+    pay_to: lower(option.payTo),
+    amount: version === 2 ? option.amount : option.maxAmountRequired,
+    timeout: option.maxTimeoutSeconds,
+    extra: option.extra ?? null,
+  });
+}
+
+/** The options of a 402 document that are not the payment that was judged. */
+function otherPayments(document: unknown, judged: string, chain: SettlementChain): unknown[] {
+  if (!isObject(document) || !Array.isArray(document.accepts)) return [];
+  return document.accepts.filter((option) => paymentIn(option, document.x402Version, chain) !== judged);
+}
+
+function describe(option: unknown): string {
+  if (!isObject(option)) return "one that cannot be read";
+  const text = (value: unknown): string => String(value).slice(0, 50);
+  return `${text(option.amount ?? option.maxAmountRequired)} of ${text(option.asset)} on ${text(option.network)} by ${text(option.scheme)}`;
+}
+
+/**
+ * Request headers that say nothing about who is paying or what they are quoted.
+ * An answer that depends on any other one may differ for the Passport.
+ */
+const HARMLESS_VARY =
+  /^(accept-encoding|origin|access-control-request-(method|headers)|x-payment|payment-signature|rsc|next-[a-z-]+)$/;
+
+/** The largest 402 body that is read. A real one is about 14 KB. */
+const MAX_BODY_BYTES = 256 * 1024;
+
+/** A body's text, or null when it is longer than anyone should have to read. */
+async function boundedText(response: Response): Promise<string | null> {
+  if (!response.body) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = response.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return Buffer.concat(chunks).toString("utf8");
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
   }
 }
 
@@ -156,6 +219,21 @@ export function parsePaymentRequired(
     };
   }
   const accept = onAsset[0]!;
+  // Capsule cannot choose between options: `kpass` sends Kite a URL, and Kite's
+  // backend reads the 402 again and picks. It pays on seven networks, bridges
+  // between them, and may learn new ones without anything changing here. So the
+  // options are not filtered by what it is believed to support. Every one of
+  // them has to be the same payment, or none can be approved.
+  const others = otherPayments(document, paymentIn(accept, version, input.chain), input.chain);
+  if (others.length > 0) {
+    return {
+      ok: false,
+      rule: "offer_ambiguous",
+      reason:
+        `the offer has ${document.accepts.length} options and ${others.length} of them are not the ${input.chain.assetSymbol} payment that would be approved ` +
+        `(${describe(others[0])}). The Passport picks one itself, so which would be paid is not known`,
+    };
+  }
 
   const resourceInfo = isObject(document.resource) ? document.resource : null;
   const amountRaw =
@@ -230,6 +308,8 @@ export async function probeOffer(
   expectations: OfferExpectations,
   fetchImpl: typeof fetch = fetch,
   timeoutMs = 20_000,
+  /** The method the call will be paid with: a merchant may price them apart. */
+  method = "GET",
 ): Promise<ProbeResult> {
   // Reading a 402 is free and idempotent, so a transient network failure or a
   // 5xx should not sink a run. Retry a small, bounded number of times; never
@@ -241,7 +321,7 @@ export async function probeOffer(
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const next = await fetchImpl(url, {
-        method: "GET",
+        method,
         headers: {
           accept: "application/json",
           // Some merchants sit behind a CDN that drops the default Node
@@ -292,114 +372,88 @@ export async function probeOffer(
   }
 
   const header = response.headers.get("payment-required");
+  const refuse = (rule: string, reason: string, hash: string | null = null): ProbeResult => ({
+    ok: false,
+    terms: null,
+    rule,
+    reason,
+    http_status: status,
+    source: header ? "header" : hash ? "body" : null,
+    header_hash: hash,
+  });
+
+  // The Passport may read either place, so both are read here.
+  let body: string | null;
+  try {
+    body = await boundedText(response);
+  } catch {
+    return refuse("offer_unreadable", "the 402's body could not be read to the end");
+  }
+  if (body === null) {
+    return refuse("offer_unreadable", `the 402's body is too large to read (over ${MAX_BODY_BYTES / 1024} KB)`);
+  }
+  let bodyDocument: unknown = null;
+  try {
+    bodyDocument = JSON.parse(body);
+  } catch {
+    // A page for people, or nothing at all.
+  }
+
+  let text = body;
+  let document = bodyDocument;
   if (header) {
     const decoded = decodeBase64(header);
-    if (!decoded) {
-      return {
-        ok: false,
-        terms: null,
-        rule: "offer_unreadable",
-        reason: "the payment-required header is not valid base64",
-        http_status: status,
-        source: "header",
-        header_hash: null,
-      };
-    }
-    let document: unknown;
+    if (!decoded) return refuse("offer_unreadable", "the payment-required header is not valid base64");
+    text = decoded;
     try {
       document = JSON.parse(decoded);
     } catch {
-      return {
-        ok: false,
-        terms: null,
-        rule: "offer_unreadable",
-        reason: "the payment-required header is not JSON",
-        http_status: status,
-        source: "header",
-        header_hash: keccak256(toHex(decoded)),
-      };
+      return refuse("offer_unreadable", "the payment-required header is not JSON", keccak256(toHex(decoded)));
     }
-    const hash = keccak256(toHex(decoded));
-    const parsed = parsePaymentRequired(document, {
-      probedUrl: url,
-      headerHash: hash,
-      chain: expectations.chain,
-    });
-    if (!parsed.ok) {
-      return {
-        ok: false,
-        terms: null,
-        rule: parsed.rule,
-        reason: parsed.reason,
-        http_status: status,
-        source: "header",
-        header_hash: hash,
-      };
-    }
-    return {
-      ok: true,
-      terms: parsed.terms,
-      rule: null,
-      reason: "the 402 challenge was read without paying",
-      http_status: status,
-      source: "header",
-      header_hash: hash,
-    };
+  } else if (document === null) {
+    return refuse("offer_unreadable", "the 402 carried no payment-required header and no parsable body");
   }
 
-  // Some older merchants put the same document in the body. It is still a
-  // free read, and the hash covers the exact text that was parsed.
-  let text = "";
-  try {
-    text = await response.text();
-  } catch {
-    text = "";
+  // The hash covers the exact text that was parsed.
+  const hash = keccak256(toHex(text));
+  const { chain } = expectations;
+  const parsed = parsePaymentRequired(document, { probedUrl: url, headerHash: hash, chain });
+  if (!parsed.ok) return refuse(parsed.rule, parsed.reason, hash);
+
+  // The document is one way to be paid. These are the others a 402 can carry.
+  const ambiguous = (reason: string): ProbeResult => refuse("offer_ambiguous", reason, hash);
+  const judged = paymentIn(
+    { ...parsed.terms, amount: parsed.terms.amount_atomic, payTo: parsed.terms.pay_to, maxTimeoutSeconds: parsed.terms.max_timeout_seconds },
+    2,
+    chain,
+  );
+  const inBody = otherPayments(bodyDocument, judged, chain);
+  if (inBody.length > 0) {
+    return ambiguous(`the 402's body quotes a payment its header does not (${describe(inBody[0])}), and the Passport may read either`);
   }
-  if (text.trim()) {
-    let document: unknown;
-    try {
-      document = JSON.parse(text);
-    } catch {
-      document = null;
-    }
-    if (document !== null) {
-      const hash = keccak256(toHex(text));
-      const parsed = parsePaymentRequired(document, {
-        probedUrl: url,
-        headerHash: hash,
-        chain: expectations.chain,
-      });
-      if (parsed.ok) {
-        return {
-          ok: true,
-          terms: parsed.terms,
-          rule: null,
-          reason: "the 402 challenge was read from the body without paying",
-          http_status: status,
-          source: "body",
-          header_hash: hash,
-        };
-      }
-      return {
-        ok: false,
-        terms: null,
-        rule: parsed.rule,
-        reason: parsed.reason,
-        http_status: status,
-        source: "body",
-        header_hash: hash,
-      };
-    }
+  const challenge = response.headers.get("www-authenticate");
+  if (challenge) {
+    const schemes = [...new Set([...challenge.matchAll(/(?:^|,\s*)([A-Za-z][\w-]*)(?=\s+\w+=|\s*$)/g)].map((match) => match[1]))];
+    return ambiguous(
+      `the 402 also asks to be paid through WWW-Authenticate (${schemes.join(", ") || "unnamed"}), a protocol the Passport may use and Capsule does not read`,
+    );
+  }
+  const vary = (response.headers.get("vary") ?? "")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter((name) => name && !HARMLESS_VARY.test(name));
+  if (vary.length > 0) {
+    return ambiguous(`the merchant says its answer depends on who asks (Vary: ${vary.join(", ")}), so the Passport may be quoted other terms`);
   }
 
   return {
-    ok: false,
-    terms: null,
-    rule: "offer_unreadable",
-    reason: "the 402 carried no payment-required header and no parsable body",
+    ok: true,
+    terms: parsed.terms,
+    rule: null,
+    reason: `the 402 challenge was read ${header ? "" : "from the body "}without paying`,
     http_status: status,
-    source: null,
-    header_hash: null,
+    source: header ? "header" : "body",
+    header_hash: hash,
   };
 }
 
@@ -426,26 +480,36 @@ export function evaluateOfferCode(
       `the offer's amount is not a positive integer: ${terms.amount_atomic}`,
     );
   }
-  const amount = Number(terms.amount_usd);
+  const amount = BigInt(terms.amount_atomic);
 
-  const perTx = Number(expectations.maxAmountPerTx ?? "");
-  if (Number.isFinite(perTx) && perTx > 0 && amount > perTx + 1e-9) {
+  // A limit that is missing, zero or unreadable is not "no limit".
+  const perTx = capInBaseUnits(expectations.maxAmountPerTx, chain.assetDecimals);
+  const total = capInBaseUnits(expectations.maxTotalAmount, chain.assetDecimals);
+  if (perTx === null || total === null) {
+    return block(
+      "offer_cap_invalid",
+      `the session does not state a usable ${perTx === null ? "per-transaction" : "total"} cap, so nothing can be approved against it`,
+    );
+  }
+  if (amount > perTx) {
     return block(
       "offer_amount_exceeds_per_tx",
       `$${terms.amount_usd} is above the session's $${expectations.maxAmountPerTx} per-transaction cap`,
     );
   }
 
-  const total = Number(expectations.maxTotalAmount ?? "");
-  if (Number.isFinite(total) && total > 0) {
-    const spent = Number(expectations.spentTotal ?? "0");
-    const remaining = Math.max(0, total - (Number.isFinite(spent) ? spent : 0));
-    if (amount > remaining + 1e-9) {
-      return block(
-        "offer_amount_exceeds_remaining",
-        `$${terms.amount_usd} is above the $${remaining.toFixed(6)} left in the session`,
-      );
-    }
+  let spent: bigint;
+  try {
+    spent = BigInt(toBaseUnits(expectations.spentTotal ?? "0", chain.assetDecimals));
+  } catch {
+    return block("offer_cap_invalid", `what the session has spent could not be read: ${expectations.spentTotal}`);
+  }
+  const remaining = total > spent ? total - spent : 0n;
+  if (amount > remaining) {
+    return block(
+      "offer_amount_exceeds_remaining",
+      `$${terms.amount_usd} is above the $${fromBaseUnits(remaining, chain.assetDecimals)} left in the session`,
+    );
   }
 
   if (terms.asset.toLowerCase() !== chain.assetAddress.toLowerCase()) {
@@ -538,6 +602,20 @@ export function evaluateOfferCode(
   }
 
   return allow("the offer's price, asset, network, payTo and timeout pass every money rule");
+}
+
+/**
+ * What changed between two reads of the same offer, or null.
+ *
+ * The document's hash is not compared: a merchant may put a nonce in it. These
+ * are the parts that were judged or that decide where money goes.
+ */
+export function offerChanged(judged: OfferTerms, now: OfferTerms): string | null {
+  const fields = [
+    "network", "asset", "pay_to", "amount_atomic", "scheme", "resource_url", "description", "service_name", "tags",
+  ] as const;
+  const changed = fields.filter((field) => String(judged[field]).toLowerCase() !== String(now[field]).toLowerCase());
+  return changed.length ? changed.join(", ") : null;
 }
 
 function safeHost(value: string): string | null {

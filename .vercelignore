@@ -8,6 +8,8 @@
 .env.local
 .env.*
 !.env.example
+# Capsule's own record of payment attempts.
+.capsule/
 .kite-passport/
 .secrets/
 *.key

@@ -16,6 +16,8 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { keccak256, toHex } from "viem";
+import type { PaymentApproval } from "./approval.js";
+import type { SettlementRecord } from "./settlement.js";
 import type {
   DeliveryRecord,
   GateRecord,
@@ -54,6 +56,10 @@ export type Decision =
       graphs?: GraphTrace[];
       /** True when this paid step stopped the run. */
       halted?: boolean;
+      /** The approval this payment was made under. */
+      approval?: PaymentApproval | null;
+      /** The payment on chain, compared with that approval. */
+      settlement?: SettlementRecord | null;
     }
   | {
       kind: "refusal";

@@ -480,8 +480,8 @@ async function preflight(
   }
   if (!session?.session_id) {
     throw new Error(
-      "no active Kite Passport session or account allowance. Run `kpass login`; the account " +
-        `allowance pays without a passkey. The selected scenarios spend ${usdText(need)}.`,
+      "no active Kite Passport session. Run `kpass login` and approve one, or set CAPSULE_ALLOW_ALLOWANCE=1 " +
+        `to pay from the account allowance. The selected scenarios spend ${usdText(need)}.`,
     );
   }
   if (forSpend) {
@@ -1285,6 +1285,7 @@ function usage(): string {
     "  probe   probe the live 402s and run the code gate on each; no graph, no payment",
     "",
     "  EXPANSION_MERCHANTS=own|catalog   put every scenario on one kind of merchant",
+    "  CAPSULE_ALLOW_ALLOWANCE=1         let the account allowance pay when no approved session is active",
     "  EXPANSION_PER_TX_CAP=0.05         the gate's per-call cap when the allowance pays",
     "",
     "  --fresh replace existing evidence for the selected scenario(s)",

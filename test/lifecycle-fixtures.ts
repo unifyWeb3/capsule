@@ -7,6 +7,7 @@
  */
 import type { GraphRunner, GraphStage, GraphTrace, StageResult } from "../src/lifecycle.js";
 import type { Kpass } from "../src/kpass.js";
+import type { PaymentApproval } from "../src/approval.js";
 import type { KpassResult } from "../src/kpass.js";
 import type { ServClient } from "../src/serv.js";
 import { chainByName } from "../src/chains.js";
@@ -15,6 +16,7 @@ import type { AddressInfo } from "node:net";
 
 export const BASE = chainByName("base");
 export const PAY_TO = "0xCfca130E445A5178d621aAd38E51D049855911c2";
+const PAYER = "0x1724508463D67b77882375931A46A351C0B69905";
 
 export function paymentRequired(input: {
   url: string;
@@ -119,12 +121,14 @@ export function fakeKpass(
   const kpass = {
     currentSession: async () => ({
       session_id: "sess_test",
+      kind: "session",
       max_amount_per_tx: "0.05",
       max_total_amount: "0.10",
       spent_total: "0",
+      expires_at: "2099-01-01T00:00:00Z",
     }),
-    pay: async (url: string) => {
-      calls.push(url);
+    pay: async (approval: PaymentApproval) => {
+      calls.push(approval.terms.url);
       const next = results.shift();
       if (!next) throw new Error("the test ran out of Kpass results");
       return next;
@@ -133,7 +137,9 @@ export function fakeKpass(
     // has it afterwards; a list that is there all along would look, to the
     // agent's before-and-after comparison, like payments from an earlier run.
     payments: async () => (calls.length ? payments : []),
-    walletAddress: async () => null,
+    walletAddress: async () => PAYER,
+    recordSettlement: () => {},
+    alreadyCounted: () => false,
   } as unknown as Kpass;
   return { kpass, calls };
 }
@@ -158,9 +164,28 @@ export function paid(body: unknown, amount = "20000"): KpassResult {
     x402: { status_code: 200, parsed_response_body: body },
     raw: {
       payment: {
-        payment_response: { reference: `0x${"a".repeat(64)}` },
+        payment_response: { reference: `0x${"d".repeat(64)}` },
       },
     },
+  };
+}
+
+/** A chain on which the wallet paid the fixture's payee this much USDC. */
+export function chainThatPaid(amount: string) {
+  const word = (address: string) => `0x${"0".repeat(24)}${address.slice(2).toLowerCase()}`;
+  return {
+    chainId: async () => BASE.chainId,
+    receipt: async () => ({
+      blockNumber: "0x10",
+      status: "0x1",
+      logs: [
+        {
+          address: BASE.assetAddress,
+          topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", word(PAYER), word(PAY_TO)],
+          data: `0x${BigInt(amount).toString(16).padStart(64, "0")}`,
+        },
+      ],
+    }),
   };
 }
 

@@ -151,12 +151,14 @@ are on the delivery record, so the verdict can be checked against what was paid 
 probed and gated once; `kpass` performs its own handshake at signing, and a merchant that changes
 price or payee between the two is outside this round's scope.
 
-**How it pays.** With no dedicated session, the account allowance pays, with no passkey. The
-gate enforces its own per-call cap (`EXPANSION_PER_TX_CAP`, default `0.05`) and the manifest
-records whose cap it was. The runner fails before spending when a graph id is missing, the
-Passport wallet cannot cover the selected scenarios (about $0.002 for A and C), the wallet
-address cannot be read, or a live 402's price, asset, network or `payTo` differs from the
-scenario. A rerun spends real USDC and needs `--fresh`.
+**How it paid.** The account allowance paid for these runs, under the gate's own per-call cap of
+$0.05; the manifest records whose cap it was. Since then a run needs a Passport session you
+approved, or `CAPSULE_ALLOW_ALLOWANCE=1`, and an offer with more than one way to pay is refused.
+That includes this merchant today: [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md). The
+runner fails before spending when a graph id is missing, the Passport wallet cannot cover the
+selected scenarios (about $0.002 for A and C), the wallet address cannot be read, or a live
+402's price, asset, network or `payTo` differs from the scenario. A rerun spends real USDC and
+needs `--fresh`.
 
 ## How it works
 

@@ -92,6 +92,9 @@ export function buildReceipts(input: BuildReceiptsInput): Receipts {
       delivery: decision.delivery ?? null,
       graphs: decision.graphs ?? [],
       halted: decision.halted ?? false,
+      ...(decision.kind === "purchase" && decision.approval
+        ? { approval: decision.approval, settlement: decision.settlement ?? null }
+        : {}),
     };
   });
 

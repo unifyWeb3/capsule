@@ -13,6 +13,8 @@ import { readFile } from "node:fs/promises";
 import { toBaseUnits } from "./units.js";
 import { chainForNetwork, type SettlementChain } from "./chains.js";
 import { RECEIPTS_PATH } from "./paths.js";
+import type { PaymentApproval } from "./approval.js";
+import type { SettlementRecord } from "./settlement.js";
 import type {
   DeliveryRecord,
   GateRecord,
@@ -53,6 +55,10 @@ export interface ReceiptStep {
   graphs?: GraphTrace[];
   /** True when this paid step stopped the run. */
   halted?: boolean;
+  /** The approval the payment was made under. Absent on runs older than approvals. */
+  approval?: PaymentApproval | null;
+  /** The payment on chain, compared with that approval. */
+  settlement?: SettlementRecord | null;
 }
 
 /** One call to the reasoning layer. */
@@ -390,6 +396,11 @@ export class ChainReader {
     void this.head().catch(() => {});
   }
 
+  /** Which chain the node itself says it is on. Never cached: it is asked once per payment. */
+  async chainId(): Promise<number> {
+    return Number.parseInt(await rpc<string>(this.chain.rpcUrl, "eth_chainId", []), 16);
+  }
+
   private async readHead(): Promise<number> {
     const block = await rpc<string>(this.chain.rpcUrl, "eth_blockNumber", []);
     this.headBlock = Number.parseInt(block, 16);
@@ -472,6 +483,8 @@ export async function verifyStep(
   expectedAmountBaseUnits: string | null,
   expectedSender: string | null = null,
   reader?: ChainReader,
+  /** The payee the offer named, when the record kept it. */
+  expectedRecipient: string | null = null,
 ): Promise<ChainCheck> {
   const base: ChainCheck = {
     tx_hash: step.tx_hash ?? "",
@@ -550,6 +563,14 @@ export async function verifyStep(
     if (matching.length === 0) {
       base.outcome = "mismatch";
       base.note += "; the transfer amount does not match the receipt";
+      return base;
+    }
+    if (
+      expectedRecipient !== null &&
+      !matching.some((transfer) => transfer.to.toLowerCase() === expectedRecipient.toLowerCase())
+    ) {
+      base.outcome = "mismatch";
+      base.note = `the transfer went to ${base.recipient}, not to ${expectedRecipient}, the payee the offer named`;
       return base;
     }
     base.outcome = "confirmed";

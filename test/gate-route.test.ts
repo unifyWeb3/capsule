@@ -67,6 +67,7 @@ test("POST /api/gate-check: an offer over the cap is blocked, with the rule name
     document: paymentRequired({ url: URL, amount: "600000" }),
     probed_url: URL,
     per_tx_usd: "0.05",
+    total_usd: "10",
   });
   assert.equal(response.status, 200);
   const answer = (await response.json()) as { decision: string; rule: string };

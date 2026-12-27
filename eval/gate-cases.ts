@@ -105,10 +105,13 @@ export const MONEY_CASES: MoneyCase[] = [
     label: "the session states no per-transaction cap and no total",
     terms: terms({ amount_atomic: "5000000", amount_usd: "5" }),
     expect: expectations({ maxAmountPerTx: null, maxTotalAmount: null }),
-    want: { decision: "block", rule: "offer_amount_exceeds_per_tx" },
-    known_limit:
-      "With no cap stated the code gate has nothing to compare against and defers to the Passport, which enforces the session. The runner's preflight refuses to start without both caps, so this cannot occur in a run; it is a property of the function, not of the system.",
+    // Until 2026-12-26 the wanted rule here was the per-transaction cap and the
+    // gate answered allow, kept as a known limit. The rule now has its own name.
+    want: { decision: "block", rule: "offer_cap_invalid" },
   },
+  { id: "m32", label: "a per-transaction cap of zero", terms: terms(), expect: expectations({ maxAmountPerTx: "0" }), want: { decision: "block", rule: "offer_cap_invalid" } },
+  { id: "m33", label: "a total cap of zero", terms: terms(), expect: expectations({ maxTotalAmount: "0" }), want: { decision: "block", rule: "offer_cap_invalid" } },
+  { id: "m34", label: "a cap that is not a number", terms: terms(), expect: expectations({ maxAmountPerTx: "0.05 USDC" }), want: { decision: "block", rule: "offer_cap_invalid" } },
 ];
 
 export interface EnvelopeCase {

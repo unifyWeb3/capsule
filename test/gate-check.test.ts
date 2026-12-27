@@ -116,6 +116,30 @@ const CASES: Case[] = [
     expect: "offer_amount_invalid",
   },
   {
+    name: "an offer with two prices for the session's asset is blocked",
+    offer: (() => {
+      const document = paymentRequired({ url: URL }) as { accepts: Array<Record<string, unknown>> };
+      return { ...document, accepts: [document.accepts[0], { ...document.accepts[0], amount: "50000000" }] };
+    })(),
+    expect: "offer_ambiguous",
+  },
+  {
+    name: "the same price stated twice is one price",
+    offer: (() => {
+      const document = paymentRequired({ url: URL }) as { accepts: unknown[] };
+      return { ...document, accepts: [document.accepts[0], document.accepts[0]] };
+    })(),
+    expect: null,
+  },
+  ...["per_tx_usd", "total_usd"].flatMap((cap) =>
+    [null, "0"].map((value) => ({
+      name: `a session whose ${cap} is ${value ?? "missing"} approves nothing`,
+      offer: paymentRequired({ url: URL }),
+      caps: { [cap]: value },
+      expect: "offer_cap_invalid",
+    })),
+  ),
+  {
     name: "a document with no x402Version is unreadable",
     offer: { accepts: [] },
     expect: "offer_unreadable",

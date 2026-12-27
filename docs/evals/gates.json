@@ -4,10 +4,10 @@
   "summary": [
     {
       "layer": "money",
-      "cases": 31,
-      "correct": 30,
+      "cases": 34,
+      "correct": 34,
       "unexpected_misses": 0,
-      "known_limits": 1
+      "known_limits": 0
     },
     {
       "layer": "envelope",
@@ -35,10 +35,10 @@
     {
       "id": "money",
       "title": "Money rules before the offer graph (evaluateOfferCode)",
-      "cases": 31,
-      "correct": 30,
-      "wrong": 1,
-      "known_limits": 1,
+      "cases": 34,
+      "correct": 34,
+      "wrong": 0,
+      "known_limits": 0,
       "unexpected_misses": 0,
       "rows": [
         {
@@ -284,10 +284,34 @@
         {
           "id": "m31",
           "label": "the session states no per-transaction cap and no total",
-          "want": "block:offer_amount_exceeds_per_tx",
-          "got": "allow",
-          "correct": false,
-          "known_limit": "With no cap stated the code gate has nothing to compare against and defers to the Passport, which enforces the session. The runner's preflight refuses to start without both caps, so this cannot occur in a run; it is a property of the function, not of the system."
+          "want": "block:offer_cap_invalid",
+          "got": "block:offer_cap_invalid",
+          "correct": true,
+          "known_limit": null
+        },
+        {
+          "id": "m32",
+          "label": "a per-transaction cap of zero",
+          "want": "block:offer_cap_invalid",
+          "got": "block:offer_cap_invalid",
+          "correct": true,
+          "known_limit": null
+        },
+        {
+          "id": "m33",
+          "label": "a total cap of zero",
+          "want": "block:offer_cap_invalid",
+          "got": "block:offer_cap_invalid",
+          "correct": true,
+          "known_limit": null
+        },
+        {
+          "id": "m34",
+          "label": "a cap that is not a number",
+          "want": "block:offer_cap_invalid",
+          "got": "block:offer_cap_invalid",
+          "correct": true,
+          "known_limit": null
         }
       ]
     },

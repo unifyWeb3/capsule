@@ -6,8 +6,11 @@
  * to the model as state, and the model chooses what to do next. Nothing in
  * this file can raise a limit, because the limit does not live here.
  */
-import { createHash, randomUUID } from "node:crypto";
-import { Kpass, isCapRefusal, type KpassResult } from "./kpass.js";
+import { createHash } from "node:crypto";
+import { allowsOffer, issueApproval, type PaymentApproval } from "./approval.js";
+import { Kpass, isCapRefusal, nothingWasSent, transactionOf, type KpassResult } from "./kpass.js";
+import { readerFor } from "./proof.js";
+import { verifySettlement, type SettlementReader, type SettlementRecord } from "./settlement.js";
 import { ServClient, parseChoice, SYSTEM_PROMPT } from "./serv.js";
 import {
   loadMenu,
@@ -16,10 +19,10 @@ import {
   type MenuEntry,
 } from "./menu.js";
 import { chainByName, DEFAULT_CHAIN_ID, type SettlementChain } from "./chains.js";
-import { toBaseUnits } from "./units.js";
+import { fromBaseUnits, toBaseUnits } from "./units.js";
 import { screenEvidenceText, type ShieldHit } from "./guard.js";
 import { OfferGuard, viewOf, type GuardRecord } from "./offer-guard.js";
-import { probeOffer, evaluateOfferCode, type OfferExpectations } from "./offer.js";
+import { evaluateOfferCode, offerChanged, probeOffer, type OfferExpectations } from "./offer.js";
 import {
   checkEnvelope,
   deliveryRule,
@@ -75,6 +78,10 @@ export interface AgentOptions {
   pinnedPayTo?: string | null;
   /** The seller host the payTo pin applies to. */
   pinnedHost?: string | null;
+  /** Reads the payment back from the chain. The settlement chain's own node by default. */
+  settlementReader?: SettlementReader;
+  /** How long to wait for a new transaction to appear before calling it unverified. */
+  settlementWait?: { attempts: number; delayMs: number };
 }
 
 export interface AgentRun {
@@ -141,21 +148,25 @@ export class Agent {
       .payments()
       .then((earlier) => new Set(earlier.map((payment) => payment.txHash)))
       .catch(() => null);
-    // One seed per run, so the settlement-matching code below can never
-    // pick up an older payment for the same merchant.
-    const runId = randomUUID();
     this.shieldExclusions = [];
     // The chain the log will name comes from the registry, not from a
     // local ternary — a kite-testnet run must not attest eip155:8453.
     const chain = chainByName(process.env.SETTLEMENT_CHAIN ?? DEFAULT_CHAIN_ID);
     const chainNetwork = chain.network;
     const chainSymbol = chain.assetSymbol;
+    const reader = this.options.settlementReader ?? readerFor(chain);
+    // Who is expected to pay. Without it no payment could be attributed, so
+    // without it nothing is approved.
+    const payer = await this.kpass
+      .walletAddress(chain.id === "kite" ? "kite" : "base")
+      .catch(() => null);
     let session = {
       session_id: current?.session_id ?? null,
       max_amount_per_tx: current?.max_amount_per_tx ?? null,
       max_total_amount: current?.max_total_amount ?? null,
       spent_total: current?.spent_total ?? null,
       kind: current?.kind,
+      passport_max_amount_per_tx: current?.passport_max_amount_per_tx ?? null,
     };
 
     const graphs = this.options.graphs ?? null;
@@ -207,6 +218,9 @@ export class Agent {
 
     for (let index = 0; index < maxSteps; index += 1) {
       const missing = this.options.requiredFacts.filter((fact) => !covered.has(fact));
+      // Nothing is left to buy for, and a purchase that answers no fact has
+      // nothing to be judged against.
+      if (missing.length === 0) break;
       // One fact at a time. Asking the model to cover five facts with one
       // budget makes it do a global feasibility check and buy nothing at all.
       const untried = missing.filter((fact) => !attempted.has(fact));
@@ -287,180 +301,199 @@ export class Agent {
         continue;
       }
 
-      // The offer lifecycle. It runs only when there is a fact to judge the
-      // offer against and an expansion layer (graphs or a pinned scenario).
-      // The pre-expansion demo path keeps its exact old shape.
+      // The offer lifecycle. Every purchase goes through it: there is no path
+      // to a payment that skips the money rules and the offer graph.
       const factRecord = factToCover ? this.intentFact(factToCover) : null;
-      const lifecycleEnabled = Boolean(factRecord && (graphs || pinned));
+      const method = (entry.method ?? "GET").toUpperCase();
       const stepGraphs: GraphTrace[] = [];
       let offer: OfferTerms | null = null;
-      let gate: GateRecord | null = null;
+      let gate: GateRecord;
+      let approval: PaymentApproval | null = null;
 
-      if (lifecycleEnabled && factRecord) {
-        const expectations = this.offerExpectations(session, chain);
-        const probe = await probeOffer(entry.url, expectations);
-        offer = probe.terms;
-        const code =
-          probe.ok && probe.terms
-            ? evaluateOfferCode(probe.terms, expectations)
-            : {
-                decision: "block" as const,
-                rule: probe.rule ?? "offer_unreadable",
-                reason: probe.reason,
-              };
-
-        // The offer's own text is written by the party being paid. It is
-        // screened after the money rules and before any graph reads it.
-        let guardRecord: GuardRecord | null = null;
-        let guardBlock: { rule: string; reason: string } | null = null;
-        if (code.decision !== "block" && probe.terms) {
-          const guard = this.options.offerGuard ?? new OfferGuard();
-          const screened = await guard.screen(viewOf(probe.terms));
-          guardRecord = screened.guard;
-          if (screened.decision === "block" && screened.rule) {
-            guardBlock = { rule: screened.rule, reason: screened.reason };
-          }
-        }
-
-        if (code.decision === "block") {
-          gate = {
-            decision: "block",
-            actor: "code",
-            code_rule: code.rule,
-            graph_rule: null,
-            graph_verdict: null,
-            reason: code.reason,
-          };
-        } else if (guardBlock) {
-          gate = {
-            decision: "block",
-            actor: "code",
-            code_rule: guardBlock.rule,
-            graph_rule: null,
-            graph_verdict: null,
-            reason: guardBlock.reason,
-          };
-        } else if (graphs && probe.terms) {
-          // G2 — the offer shard. It sees the fact and the promise, never the
-          // amount, the payTo, the budget, or any other offer.
-          const offerStage = await graphs.offer({ fact: factRecord, offer: probe.terms });
-          stepGraphs.push(offerStage.trace);
-          if (!offerStage.ok || !offerStage.value) {
-            gate = {
-              decision: "block",
-              actor: "graph",
-              code_rule: null,
-              graph_rule: graphFailureRule(offerStage, "offer"),
-              graph_verdict: null,
-              reason:
-                offerStage.trace.error ??
-                "the offer graph did not return a usable verdict, so the offer is blocked",
+      const expectations = this.offerExpectations(session, chain);
+      const probe = await probeOffer(entry.url, expectations, fetch, undefined, method);
+      offer = probe.terms;
+      const code =
+        probe.ok && probe.terms
+          ? evaluateOfferCode(probe.terms, expectations)
+          : {
+              decision: "block" as const,
+              rule: probe.rule ?? "offer_unreadable",
+              reason: probe.reason,
             };
-          } else if (offerStage.value.verdict === "block") {
-            gate = {
-              decision: "block",
-              actor: "graph",
-              code_rule: null,
-              graph_rule: offerStage.value.rule,
-              graph_verdict: "block",
-              reason: offerStage.value.reason,
-            };
-          } else {
-            gate = {
-              decision: "allow",
-              actor: offerStage.trace.fallback ? "code+fallback" : "code+graph",
-              code_rule: null,
-              graph_rule: offerStage.value.rule,
-              graph_verdict: "allow",
-              reason: offerStage.value.reason,
-            };
-          }
-        } else {
-          // The lifecycle is on (there is a fact to judge the offer against)
-          // but no graph runner was supplied. Code can check the money rules
-          // and cannot judge whether the offer answers the fact, so it does
-          // not pay on code alone: the stage fails closed.
-          gate = {
-            decision: "block",
-            actor: "code",
-            code_rule: "offer_graph_not_configured",
-            graph_rule: null,
-            graph_verdict: null,
-            reason:
-              "the offer passes the money rules, but no graph runner is configured to judge whether it answers the fact, so it is not paid on code alone",
-          };
-        }
 
-        if (guardRecord) gate = { ...gate, guard: guardRecord };
-
-        if (gate.decision === "block") {
-          const priceUsd = offer?.amount_usd ?? entry.price_usd;
-          const message = gate.reason;
-          await this.options.log.append(
-            {
-              kind: "refusal",
-              service: `${entry.service} ${entry.path}`,
-              url: entry.url,
-              price_usd: priceUsd,
-              asset: offer?.asset_symbol ?? chainSymbol,
-              chain: offer?.network ?? chainNetwork,
-              error_code: "capsule_block",
-              message,
-              reason: decision.reason,
-              fact: factToCover,
-              offer,
-              gate,
-              delivery: null,
-              graphs: stepGraphs,
-              halted: false,
-            },
-            {
-              id: session.session_id,
-              max_amount_per_tx: session.max_amount_per_tx,
-              max_total_amount: session.max_total_amount,
-            },
-          );
-          refusals.push({
-            endpoint: `${entry.service} ${entry.path} ($${priceUsd})`,
-            error_code: "capsule_block",
-            message,
-          });
-          steps.push(
-            blockedStep(
-              steps.length + 1,
-              entry,
-              priceUsd,
-              factToCover,
-              decision.reason,
-              offer,
-              gate,
-              stepGraphs,
-            ),
-          );
-          if (factToCover) attempted.add(factToCover);
-          if (pinned) break;
-          continue;
+      // The offer's own text is written by the party being paid. It is
+      // screened after the money rules and before any graph reads it.
+      let guardRecord: GuardRecord | null = null;
+      let guardBlock: { rule: string; reason: string } | null = null;
+      if (code.decision !== "block" && probe.terms) {
+        const guard = this.options.offerGuard ?? new OfferGuard();
+        const screened = await guard.screen(viewOf(probe.terms));
+        guardRecord = screened.guard;
+        if (screened.decision === "block" && screened.rule) {
+          guardBlock = { rule: screened.rule, reason: screened.reason };
         }
       }
 
-      // One idempotency key per attempt, derived from this run — a retry of
-      // the same attempt collapses to the same key instead of paying twice.
-      const idempotencyKey = createHash("sha256")
-        .update(`${runId}:${index}:${entry.url}`)
-        .digest("hex")
-        .slice(0, 32);
-      const result = await this.kpass.pay(
-        entry.url,
-        idempotencyKey,
-        entry.method ?? "GET",
-      );
+      if (code.decision === "block") {
+        gate = {
+          decision: "block",
+          actor: "code",
+          code_rule: code.rule,
+          graph_rule: null,
+          graph_verdict: null,
+          reason: code.reason,
+        };
+      } else if (guardBlock) {
+        gate = {
+          decision: "block",
+          actor: "code",
+          code_rule: guardBlock.rule,
+          graph_rule: null,
+          graph_verdict: null,
+          reason: guardBlock.reason,
+        };
+      } else if (graphs && factRecord && probe.terms) {
+        // G2 — the offer shard. It sees the fact and the promise, never the
+        // amount, the payTo, the budget, or any other offer.
+        const offerStage = await graphs.offer({ fact: factRecord, offer: probe.terms });
+        stepGraphs.push(offerStage.trace);
+        if (!offerStage.ok || !offerStage.value) {
+          gate = {
+            decision: "block",
+            actor: "graph",
+            code_rule: null,
+            graph_rule: graphFailureRule(offerStage, "offer"),
+            graph_verdict: null,
+            reason:
+              offerStage.trace.error ??
+              "the offer graph did not return a usable verdict, so the offer is blocked",
+          };
+        } else if (offerStage.value.verdict === "block") {
+          gate = {
+            decision: "block",
+            actor: "graph",
+            code_rule: null,
+            graph_rule: offerStage.value.rule,
+            graph_verdict: "block",
+            reason: offerStage.value.reason,
+          };
+        } else if (!allowsOffer(offerStage.value).ok) {
+          const contradiction = allowsOffer(offerStage.value);
+          gate = {
+            decision: "block",
+            actor: "graph",
+            code_rule: null,
+            graph_rule: "graph_contradiction",
+            graph_verdict: "allow",
+            reason: contradiction.ok ? "" : contradiction.reason,
+          };
+        } else {
+          gate = {
+            decision: "allow",
+            actor: offerStage.trace.fallback ? "code+fallback" : "code+graph",
+            code_rule: null,
+            graph_rule: offerStage.value.rule,
+            graph_verdict: "allow",
+            reason: offerStage.value.reason,
+          };
+        }
+      } else {
+        // No graph runner was supplied. Code can check the money rules
+        // and cannot judge whether the offer answers the fact, so it does
+        // not pay on code alone: the stage fails closed.
+        gate = {
+          decision: "block",
+          actor: "code",
+          code_rule: "offer_graph_not_configured",
+          graph_rule: null,
+          graph_verdict: null,
+          reason:
+            "the offer passes the money rules, but no graph runner is configured to judge whether it answers the fact, so it is not paid on code alone",
+        };
+      }
+
+      if (guardRecord) gate = { ...gate, guard: guardRecord };
+
+      // The graph takes seconds, and the Passport will ask the merchant for its
+      // price again. Read the offer once more now, and approve only the terms
+      // that are still the ones that were judged. This narrows the gap before
+      // the payment. It cannot close it.
+      if (gate.decision === "allow" && probe.terms) {
+        const decided = await this.approve({
+          entry, method, expectations, reader, payer, session,
+          judged: probe.terms, gate, fact: factToCover,
+        });
+        if (decided.ok) {
+          approval = decided.approval;
+          offer = decided.terms;
+        } else {
+          gate = { ...gate, decision: "block", actor: "code", code_rule: decided.rule, reason: decided.reason };
+        }
+      }
+
+      if (gate.decision === "block" || !approval) {
+        const priceUsd = offer?.amount_usd ?? entry.price_usd;
+        const message = gate.reason;
+        await this.options.log.append(
+          {
+            kind: "refusal",
+            service: `${entry.service} ${entry.path}`,
+            url: entry.url,
+            price_usd: priceUsd,
+            asset: offer?.asset_symbol ?? chainSymbol,
+            chain: offer?.network ?? chainNetwork,
+            error_code: "capsule_block",
+            message,
+            reason: decision.reason,
+            fact: factToCover,
+            offer,
+            gate,
+            delivery: null,
+            graphs: stepGraphs,
+            halted: false,
+          },
+          {
+            id: session.session_id,
+            max_amount_per_tx: session.max_amount_per_tx,
+            max_total_amount: session.max_total_amount,
+          },
+        );
+        refusals.push({
+          endpoint: `${entry.service} ${entry.path} ($${priceUsd})`,
+          error_code: "capsule_block",
+          message,
+        });
+        steps.push(
+          blockedStep(
+            steps.length + 1,
+            entry,
+            priceUsd,
+            factToCover,
+            decision.reason,
+            offer,
+            gate,
+            stepGraphs,
+          ),
+        );
+        if (factToCover) attempted.add(factToCover);
+        if (pinned) break;
+        continue;
+      }
+
+      const result = await this.kpass.pay(approval);
 
       if (result.ok) {
         bought.add(entry.id);
+        // First the money, then the goods: what was paid is compared with what
+        // was approved before anything reads the body.
+        const settlement = await this.settle(approval, result, reader, baseline);
         const envelope = readDelivery(result);
         const envelopeCheck = checkEnvelope(envelope);
         let delivery: DeliveryRecord | null = null;
-        let halted = false;
+        // A payment that is not known to match its approval stops the run, even
+        // if the merchant answered perfectly.
+        let halted = settlement.status !== "matched";
         let deliverable: unknown = envelope.body;
 
         if (!envelopeCheck.ok) {
@@ -526,8 +559,10 @@ export class Agent {
                     : value.reason,
               };
               const stop = haltDecision(value.verdict, posture, null, value.missing);
-              halted = stop.halt;
-              if (halted) delivery.reason = stop.reason;
+              if (stop.halt) {
+                halted = true;
+                delivery.reason = stop.reason;
+              }
             }
           }
         }
@@ -545,7 +580,11 @@ export class Agent {
           };
         }
 
-        const priceUsd = offer?.amount_usd ?? entry.price_usd;
+        // What left the wallet, when the chain says; what was approved otherwise.
+        const priceUsd =
+          settlement.observed && settlement.observed.asset.toLowerCase() === chain.assetAddress.toLowerCase()
+            ? fromBaseUnits(settlement.observed.amount_atomic, chain.assetDecimals)
+            : approval.terms.amount_usd;
         const purchase: Decision = {
           kind: "purchase",
           service: `${entry.service} ${entry.path}`,
@@ -553,7 +592,7 @@ export class Agent {
           price_usd: priceUsd,
           asset: offer?.asset_symbol ?? chainSymbol,
           chain: offer?.network ?? chainNetwork,
-          tx_hash: null,
+          tx_hash: settlement.tx_hash,
           reason: decision.reason,
           fact: factToCover,
           offer,
@@ -562,6 +601,8 @@ export class Agent {
           graphs: stepGraphs,
           halted,
           http_status: envelope.http_status,
+          approval,
+          settlement,
         };
         const purchaseRecord = await this.options.log.append(purchase, {
           id: session.session_id,
@@ -569,47 +610,29 @@ export class Agent {
           max_total_amount: session.max_total_amount,
         });
         steps.push(
-          toStep(steps.length + 1, entry, result, factToCover, decision.reason, {
+          toStep(steps.length + 1, { ...entry, price_usd: priceUsd }, result, factToCover, decision.reason, {
             offer,
             gate,
             delivery,
             graphs: stepGraphs,
             halted,
+            approval,
+            settlement,
           }),
         );
 
-        if (delivery) {
-          if (delivery.verdict === "delivered") {
-            evidence.push({
-              id: entry.id,
-              label: `${entry.service} ${entry.path}`,
-              data: deliverable,
-            });
-            if (factToCover) {
-              covered.add(factToCover);
-              attempted.add(factToCover);
-            }
-          } else if (!halted && delivery.verdict === "partial") {
-            // The standard posture records a partial delivery without
-            // claiming the fact. The cautious posture has already halted.
-            evidence.push({
-              id: entry.id,
-              label: `${entry.service} ${entry.path}`,
-              data: deliverable,
-            });
-            if (factToCover) attempted.add(factToCover);
-          }
-        } else {
-          // No delivery check was configured: this is the pre-expansion path,
-          // where payment success was the only signal the run had.
+        // Nothing is covered by a step that stopped the run.
+        if (!halted && delivery) {
           evidence.push({
             id: entry.id,
             label: `${entry.service} ${entry.path}`,
             data: deliverable,
           });
           if (factToCover) {
-            covered.add(factToCover);
             attempted.add(factToCover);
+            // A partial delivery under the standard posture is kept as evidence
+            // without claiming the fact.
+            if (delivery.verdict === "delivered") covered.add(factToCover);
           }
         }
 
@@ -625,21 +648,26 @@ export class Agent {
               verdict: delivery.verdict,
               missing: delivery.missing,
               body_sha256: delivery.body_sha256 ?? null,
-              note: "The paid body was withheld from the answer because the delivery check failed. The merchant did answer.",
+              note:
+                settlement.status === "matched"
+                  ? "The paid body was withheld from the answer because the delivery check failed. The merchant did answer."
+                  : `The paid body was withheld from the answer because the payment is not known to match its approval: ${settlement.reason}`,
             },
           });
         }
 
-        if (halted && delivery) {
+        if (halted) {
           // The halt is its own record, linked to the purchase it stops after.
-          // Its tx hash is filled in by the settlement pass at the end.
+          const wrongPayment = settlement.status !== "matched";
+          const rule = wrongPayment ? `settlement_${settlement.status}` : (delivery?.rule ?? "delivery_not_delivered");
+          const reason = wrongPayment ? settlement.reason : (delivery?.reason ?? "the delivery could not be judged");
           await this.options.log.append(
             {
               kind: "halt",
               paid_seq: purchaseRecord.seq,
-              tx_hash: null,
-              rule: delivery.rule,
-              reason: delivery.reason,
+              tx_hash: settlement.tx_hash,
+              rule,
+              reason,
               delivery,
               graphs: stepGraphs,
             },
@@ -652,7 +680,7 @@ export class Agent {
           refusals.push({
             endpoint: `${entry.service} ${entry.path} ($${priceUsd})`,
             error_code: "capsule_halt",
-            message: `Capsule halted after paying: ${delivery.reason}`,
+            message: `Capsule halted after paying: ${reason}`,
           });
         }
 
@@ -698,6 +726,37 @@ export class Agent {
       }
 
       const message = result.error ?? result.hint ?? "unknown failure";
+      if (!nothingWasSent(result)) {
+        // The Passport did not say that nothing was sent. Money may have moved,
+        // so this is a halt, not a refusal, and the purchase stays open: the
+        // next run will not pay for it again until somebody has looked.
+        const reason =
+          `the payment for ${entry.service} ${entry.path} may have been made: the Passport answered ` +
+          `${result.error_code ?? `exit_${result.exit_code}`}${message ? ` (${message.slice(0, 200)})` : ""}. ` +
+          "Check `kpass activity` before buying it again";
+        await this.options.log.append(
+          {
+            kind: "halt",
+            paid_seq: null,
+            tx_hash: transactionOf(result.raw),
+            rule: "payment_outcome_unknown",
+            reason,
+            delivery: null,
+            graphs: stepGraphs,
+          },
+          {
+            id: session.session_id,
+            max_amount_per_tx: session.max_amount_per_tx,
+            max_total_amount: session.max_total_amount,
+          },
+        );
+        refusals.push({
+          endpoint: `${entry.service} ${entry.path}`,
+          error_code: "payment_outcome_unknown",
+          message: reason,
+        });
+        break;
+      }
       refusals.push({
         endpoint: `${entry.service} ${entry.path}`,
         error_code: result.error_code ?? `exit_${result.exit_code}`,
@@ -715,12 +774,6 @@ export class Agent {
       break;
     }
 
-    // The settlement reference lives in the CLI's activity log, not in the
-    // execute reply. Match each step to the one activity entry that shares
-    // its merchant URL *and* its exact amount. A URL-only match can pick up
-    // a payment from a different run — the hash would then be signed into
-    // the record while belonging to a different run, and the chain check
-    // would confirm it, because it is a real transfer from the same wallet.
     if (this.shieldExclusions.length) {
       const message = `the evidence shield quarantined ${this.shieldExclusions.length} merchant payload${
         this.shieldExclusions.length === 1 ? "" : "s"
@@ -728,59 +781,9 @@ export class Agent {
       await this.options.log.append({ kind: "note", message: message.slice(0, 400) });
       console.error(`warning: ${message}`);
     }
-    const payments = paymentsOfThisRun(await this.kpass.payments(), baseline);
-    const stepClaims = new Set<string>();
-    for (const step of steps) {
-      if (step.outcome !== "paid" || step.tx_hash) continue;
-      step.tx_hash = findSettlement(
-        step.url,
-        step.price_usd,
-        payments,
-        stepClaims,
-        chain.assetDecimals,
-      );
-      if (!step.tx_hash) {
-        console.error(
-          `warning: no unique settlement match for ${step.url} (amount $${step.price_usd}); leaving tx_hash null`,
-        );
-      }
-    }
-    // Write the settlement reference into the log record it belongs to, so the
-    // chain covers the hash of the transaction and not a placeholder. This
-    // pass matches the same purchases again, so it claims its own set — the
-    // same entry is legitimately claimed by both passes.
+    // Each record was written with its transaction already in it, so the log is
+    // only ever appended to. Nothing here rewrites what an earlier run recorded.
     const records = await this.options.log.read();
-    const recordClaims = new Set<string>();
-    for (const record of records) {
-      if (record.decision.kind !== "purchase" || record.decision.tx_hash) continue;
-      const decision = record.decision as { url: string; price_usd: string };
-      const txHash = findSettlement(
-        decision.url,
-        decision.price_usd,
-        payments,
-        recordClaims,
-        chain.assetDecimals,
-      );
-      if (!txHash) {
-        console.error(
-          `warning: no unique settlement match for log record ${record.seq} (${decision.url}); leaving tx_hash null`,
-        );
-        continue;
-      }
-      record.decision.tx_hash = txHash;
-    }
-    // A halt record carries the hash of the payment it stops after. The hash
-    // is only known now, so the link is filled in before the final rewrite.
-    for (const record of records) {
-      if (record.decision.kind !== "halt" || record.decision.tx_hash) continue;
-      const paidSeq = record.decision.paid_seq;
-      if (paidSeq === null) continue;
-      const paid = records.find((candidate) => candidate.seq === paidSeq);
-      if (paid && paid.decision.kind === "purchase" && paid.decision.tx_hash) {
-        record.decision.tx_hash = paid.decision.tx_hash;
-      }
-    }
-    await this.options.log.rewrite(records);
 
     // The receipts are the artifact. If the reasoning layer fails at the last
     // step, the run is still recorded and the gap is stated plainly.
@@ -861,6 +864,104 @@ export class Agent {
       pinnedPayTo: this.options.pinnedPayTo ?? null,
       pinnedHost: this.options.pinnedHost ?? null,
     };
+  }
+
+  /** The last look before the money: the same offer, a chain that can be read, and an approval. */
+  private async approve(input: {
+    entry: { url: string };
+    method: string;
+    expectations: OfferExpectations;
+    reader: SettlementReader;
+    payer: string | null;
+    session: { session_id: string | null };
+    judged: OfferTerms;
+    gate: GateRecord;
+    fact: string | null;
+  }): Promise<
+    { ok: true; approval: PaymentApproval; terms: OfferTerms } | { ok: false; rule: string; reason: string }
+  > {
+    const { judged } = input;
+    // The session was read when the run began. It may have ended since, or been
+    // spent by something else, and this is the last moment to notice.
+    const session = await this.kpass.currentSession().catch(() => null);
+    if (input.session.session_id && session?.session_id !== input.session.session_id) {
+      return {
+        ok: false,
+        rule: "session_changed",
+        reason: `the session this purchase was judged against (${input.session.session_id}) is no longer the active one`,
+      };
+    }
+    const expectations: OfferExpectations = {
+      ...input.expectations,
+      maxAmountPerTx: session?.max_amount_per_tx ?? null,
+      maxTotalAmount: session?.max_total_amount ?? null,
+      spentTotal: session?.spent_total ?? null,
+    };
+    try {
+      const chainId = await input.reader.chainId();
+      if (chainId !== expectations.chain.chainId) {
+        return {
+          ok: false,
+          rule: "verification_unavailable",
+          reason: `the node that would confirm the payment is on chain ${chainId}, not ${expectations.chain.chainId}`,
+        };
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        rule: "verification_unavailable",
+        reason: `the payment could not be checked afterwards, so it is not made: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+    const again = await probeOffer(input.entry.url, expectations, fetch, undefined, input.method);
+    if (!again.ok || !again.terms) {
+      return { ok: false, rule: again.rule ?? "offer_unreadable", reason: `the second read before paying failed: ${again.reason}` };
+    }
+    const changed = offerChanged(judged, again.terms);
+    if (changed) {
+      return { ok: false, rule: "offer_changed", reason: `the offer changed after it was judged: ${changed}` };
+    }
+    const issued = issueApproval({
+      terms: again.terms,
+      method: input.method,
+      fact: input.fact,
+      gate: input.gate,
+      payer: input.payer,
+      session: session ?? { session_id: null, spent_total: null },
+      expectations,
+    });
+    return issued.ok ? { ...issued, terms: again.terms } : issued;
+  }
+
+  /** Reads the payment back and compares it with the approval it was made under. */
+  private async settle(
+    approval: PaymentApproval,
+    result: Extract<KpassResult, { ok: true }>,
+    reader: SettlementReader,
+    baseline: Set<string> | null,
+  ): Promise<SettlementRecord> {
+    let txHash = transactionOf(result.raw);
+    if (!txHash) {
+      // Older CLIs keep the reference in the activity log only. Match by URL and
+      // not by price: a different price is exactly what must not be missed.
+      const payments = await this.kpass.payments().catch(() => []);
+      txHash = baseline
+        ? findSettlement(approval.terms.url, null, paymentsOfThisRun(payments, baseline), new Set(), 0)
+        : null;
+    }
+    const settlement = await verifySettlement({
+      approval,
+      txHash,
+      reader,
+      doubt:
+        txHash && (baseline?.has(txHash) || this.kpass.alreadyCounted(txHash, approval))
+          ? "the transaction the Passport named was already there for an earlier payment"
+          : null,
+      paidFromSession: result.session_id,
+      ...(this.options.settlementWait ?? {}),
+    });
+    this.kpass.recordSettlement(approval, settlement);
+    return settlement;
   }
 
   private async decide(
@@ -1098,11 +1199,18 @@ export function paymentsOfThisRun<T extends { txHash: string }>(
 
 export function findSettlement(
   url: string,
-  priceUsd: string,
+  /** Null matches any price, for a caller that compares the amount itself. */
+  priceUsd: string | null,
   payments: Array<{ url: string; txHash: string; amountRaw: string }>,
   used: Set<string>,
   decimals: number,
 ): string | null {
+  if (priceUsd === null) {
+    const matches = payments.filter((payment) => payment.url === url && !used.has(payment.txHash));
+    if (matches.length !== 1) return null;
+    used.add(matches[0]!.txHash);
+    return matches[0]!.txHash;
+  }
   let expected: string;
   try {
     expected = toBaseUnits(priceUsd.replace(/^\$/, ""), decimals);
@@ -1153,7 +1261,10 @@ export function mergeSession<
       result.delegation?.payment_policy?.max_amount_per_tx ?? session.max_amount_per_tx,
     max_total_amount:
       result.delegation?.payment_policy?.max_total_amount ?? session.max_total_amount,
-    spent_total: result.usage?.spent_total ?? session.spent_total,
+    // A reply that does not say what has been spent does not mean nothing was.
+    spent_total:
+      result.usage?.spent_total ??
+      (result.ok ? (Number(session.spent_total ?? 0) + paidUsd).toFixed(6) : session.spent_total),
   };
 }
 
@@ -1163,6 +1274,8 @@ interface StepLifecycle {
   delivery: DeliveryRecord | null;
   graphs: GraphTrace[];
   halted: boolean;
+  approval: PaymentApproval;
+  settlement: SettlementRecord;
 }
 
 function toStep(
@@ -1180,6 +1293,7 @@ function toStep(
     delivery: lifecycle?.delivery ?? null,
     graphs: lifecycle?.graphs ?? [],
     halted: lifecycle?.halted ?? false,
+    ...(lifecycle ? { approval: lifecycle.approval, settlement: lifecycle.settlement } : {}),
   };
   if (result.ok) {
     return {
@@ -1191,7 +1305,7 @@ function toStep(
       http_status: result.x402?.status_code ?? null,
       error_code: null,
       error_message: null,
-      tx_hash: findTransactionHash(result),
+      tx_hash: lifecycle?.settlement.tx_hash ?? null,
       session_id: result.session_id ?? null,
       spent_total_after: result.usage?.spent_total ?? null,
       paid_at: new Date().toISOString(),
@@ -1217,18 +1331,4 @@ function toStep(
     reason,
     ...extra,
   };
-}
-
-/** The settlement reference, wherever the CLI put it. */
-function findTransactionHash(
-  result: Extract<KpassResult, { ok: true }>,
-): string | null {
-  const raw = result.raw as Record<string, unknown> | null;
-  const payment = raw?.payment as Record<string, unknown> | undefined;
-  const response = payment?.payment_response as Record<string, unknown> | undefined;
-  const reference = response?.reference;
-  if (typeof reference === "string" && reference.length > 0) return reference;
-  const transaction = response?.transaction as Record<string, unknown> | undefined;
-  const hash = transaction?.hash;
-  return typeof hash === "string" && hash.length > 0 ? hash : null;
 }

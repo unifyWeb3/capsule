@@ -12,6 +12,7 @@ import type { KpassResult } from "../src/kpass.js";
 import type { Menu } from "../src/menu.js";
 import {
   BASE,
+  chainThatPaid,
   fakeGraphs,
   fakeKpass,
   fakeServ,
@@ -67,6 +68,7 @@ async function runScenario(input: {
       log,
       graphs: input.noGraphs ? null : (input.graphs ?? fakeGraphs()),
       offerGuard: input.offerGuard,
+      settlementReader: chainThatPaid(amount),
       pinnedCandidate: {
         id: "pinned",
         service: "Scout",

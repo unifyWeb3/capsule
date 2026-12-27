@@ -26,7 +26,7 @@ async function fakeKpass(listOutput: unknown): Promise<Kpass> {
   );
   await chmod(path.join(dir, "kpass"), 0o755);
   process.env.PATH = `${dir}:${(process.env.PATH ?? "").split(":").filter((entry) => !entry.includes("fake-kpass-")).join(":")}`;
-  return new Kpass({});
+  return new Kpass({ allowAllowance: true });
 }
 
 const EXPIRED = {
@@ -90,7 +90,7 @@ test("kpass: a dedicated session the owner approved is preferred over the allowa
 
 test("kpass: a pinned session id wins when it is active", async () => {
   const kpass = await fakeKpass({ sessions: [DEDICATED, ALLOWANCE] });
-  const pinned = new Kpass({ sessionId: "agent_session_allowance" });
+  const pinned = new Kpass({ sessionId: "agent_session_allowance", allowAllowance: true });
   const session = await pinned.currentSession();
   assert.equal(session?.session_id, "agent_session_allowance");
   void kpass;
@@ -103,7 +103,7 @@ test("kpass: no active session is null, not a stale one", async () => {
 
 test("kpass: an allowance is capped per call by the caller's tighter cap, and says whose cap it is", async () => {
   const kpass = await fakeKpass({ sessions: [ALLOWANCE] });
-  const capped = new Kpass({ allowancePerTxCap: "0.05" });
+  const capped = new Kpass({ allowancePerTxCap: "0.05", allowAllowance: true });
   const session = await capped.currentSession();
   assert.equal(session?.max_amount_per_tx, "0.05");
   assert.equal(session?.cap_source, "runner");
@@ -113,7 +113,7 @@ test("kpass: an allowance is capped per call by the caller's tighter cap, and sa
 
 test("kpass: a cap looser than the Passport's own is ignored, never widening the limit", async () => {
   await fakeKpass({ sessions: [ALLOWANCE] });
-  const session = await new Kpass({ allowancePerTxCap: "5" }).currentSession();
+  const session = await new Kpass({ allowancePerTxCap: "5", allowAllowance: true }).currentSession();
   assert.equal(session?.max_amount_per_tx, "0.6");
   assert.equal(session?.cap_source, "passport");
 });

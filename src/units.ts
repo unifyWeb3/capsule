@@ -21,6 +21,22 @@ export function toBaseUnits(dollars: string, decimals: number): string {
   return BigInt(whole + fraction.padEnd(decimals, "0")).toString();
 }
 
+/**
+ * A spending cap in base units, or null when it does not state a limit.
+ *
+ * Missing, zero, negative, infinite and unreadable all come back as null, and
+ * every caller treats null as "nothing may be spent". A cap is never guessed.
+ */
+export function capInBaseUnits(value: string | null | undefined, decimals: number): bigint | null {
+  if (typeof value !== "string" || !/^\d+(\.\d+)?$/.test(value)) return null;
+  try {
+    const units = BigInt(toBaseUnits(value, decimals));
+    return units > 0n ? units : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The base units as a number. For display and arithmetic only. */
 export function toBaseUnitsNumber(dollars: string, decimals: number): number {
   return Number(toBaseUnits(dollars, decimals));
