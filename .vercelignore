@@ -11,6 +11,8 @@
 .kite-passport/
 .secrets/
 *.key
+# Internal reports. They describe weaknesses that may not be fixed yet.
+reports/
 audit.md
 capsule-blueprint.md
 packages/
