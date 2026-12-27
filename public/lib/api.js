@@ -96,7 +96,8 @@ export async function fetchOurProof() {
     throw new ProofError(`the proof endpoint answered HTTP ${response.status}`);
   }
   const proof = /** @type {Proof} */ (await response.json());
-  if (proof.status !== "verified") {
+  // "failed" and "unverified" are answers, and the page has to show them.
+  if (proof.status === "no_run_recorded") {
     throw new ProofError(proof.message ?? "no run has been recorded yet");
   }
   return proof;

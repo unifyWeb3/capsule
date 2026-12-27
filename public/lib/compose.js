@@ -189,7 +189,7 @@ export function verificationProps(proof) {
     // after it was made, so the moment is shown rather than implied.
     checkedAt: ageOf(proof.checked_at ?? null),
     note: checks.length
-      ? `${checks.length} payment${checks.length === 1 ? "" : "s"} read from the chain`
+      ? `${checks.filter((check) => check.outcome === "confirmed").length} of ${checks.length} payment${checks.length === 1 ? "" : "s"} confirmed on chain`
       : "no payments",
     rows: checks.map((check) => ({
       merchant: check.merchant ?? "",
@@ -205,7 +205,13 @@ export function verificationProps(proof) {
           algorithm: proof.log.algorithm,
           records: proof.log.records,
           head: proof.log.head ?? "-",
-          intact: proof.log.verified === true,
+          // Not re-hashed is not the same as broken, and neither is intact.
+          state:
+            proof.checks?.log?.result === "unavailable"
+              ? "not checked"
+              : proof.log.verified === true
+                ? "chain intact"
+                : "chain broken",
         }
       : null,
     attestation: proof.attestation
@@ -213,6 +219,7 @@ export function verificationProps(proof) {
           did: proof.attestation.did,
           address: proof.attestation.address,
           signature: proof.attestation.signature,
+          check: proof.checks?.signature ?? { result: "unavailable", detail: "the signature was not checked" },
         }
       : null,
     payer: proof.payer_address ?? null,

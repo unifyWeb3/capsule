@@ -425,7 +425,7 @@ agent. It needs a wallet and a few cents of gas. It has not been done.
 | The agent decides what to buy | SERV Reasoning, chat completions with a strict JSON schema | `src/serv.ts` |
 | The agent buys one fact at a time | A bounded loop: one fact, one proposal, one purchase | `src/agent.ts` |
 | Relevance is decided by code, not the model | The catalog says what each endpoint returns; the code shortlists | `src/menu.ts` |
-| The limit is never decided by this repository | The code does not filter by budget; the Passport decides | `src/agent.ts`, `src/kpass.ts` |
+| Nothing is paid without an approval | The code refuses an offer it cannot approve within the owner's caps; the Passport enforces its own limits again. What this prevents and what it only detects: [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md) | `src/approval.ts`, `src/kpass.ts`, `src/settlement.ts` |
 | The spending limit is the user's | A Kite Passport session, approved with a passkey, enforced in Kite's backend | `kpass session create --separate` |
 | The refusal is the product | `session_rule_exceeded` and `session_total_exceeded` are read as state, not as errors | `src/kpass.ts`, `src/agent.ts` |
 | The record cannot be quietly edited | An append-only keccak-256 hash chain | `src/log.ts` |

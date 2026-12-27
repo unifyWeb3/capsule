@@ -5,6 +5,9 @@
  * without a transport. Nothing here moves money: the tools read, check and
  * report.
  */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { REPO_ROOT } from "../src/paths.js";
 import { readReceipts } from "../src/proof.js";
 import { buildProof } from "../src/build-proof.js";
 import { verifyPublishedLog, type PublishedProof } from "../src/verify-log.js";
@@ -20,7 +23,12 @@ export async function getProof(): Promise<Record<string, unknown>> {
         "No demo run has been recorded yet. The receipts artifact is written by `npm run demo`.",
     };
   }
-  return buildProof(receipts, { contrast: receipts.contrast ?? null });
+  // The log travels with the package so its hash chain is really checked. If it
+  // is missing the proof says the log was not checked, and is not "verified".
+  const records = await readFile(path.join(REPO_ROOT, "docs", "decision-log.json"), "utf8")
+    .then((text) => JSON.parse(text) as unknown[])
+    .catch(() => undefined);
+  return buildProof(receipts, { contrast: receipts.contrast ?? null, records });
 }
 
 /**

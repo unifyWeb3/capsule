@@ -167,8 +167,8 @@ export function SubstitutionList(props) {
  * @param {{
  *   ok: boolean, head: string, network: string, note: string, checkedAt: string,
  *   rows: Array<{merchant: string, tx: string, explorer: string, block: string|number, confirmations: string|number, recipient: string, outcome: string}>,
- *   log: {algorithm: string, records: number, head: string, intact: boolean} | null,
- *   attestation: {did: string, address: string, signature: string} | null,
+ *   log: {algorithm: string, records: number, head: string, state: string} | null,
+ *   attestation: {did: string, address: string, signature: string, check: {result: string, detail: string}} | null,
  *   payer: string | null,
  * }} props
  * @returns {string}
@@ -192,13 +192,17 @@ export function VerificationPanel(props) {
     ${props.log
       ? html`<div class="hashline">
           <b>Decision log</b> ${props.log.algorithm} · ${props.log.records} records ·
-          ${props.log.intact ? "chain intact" : "chain broken"}<br />
+          ${props.log.state}<br />
           <b>head</b> ${props.log.head}
         </div>`
       : ""}
     ${props.attestation
       ? html`<div class="hashline">
-          <b>Identity</b> the head is signed by the key Kite publishes for this DID<br />
+          <b>Identity</b> ${props.attestation.check.result === "verified"
+            ? "this log head is signed by the key recorded for this DID"
+            : props.attestation.check.result === "failed"
+              ? `the signature does not hold for this log: ${props.attestation.check.detail}`
+              : `the signature could not be checked: ${props.attestation.check.detail}`}<br />
           <b>did</b> ${props.attestation.did}<br />
           <b>signing address</b> ${props.attestation.address}<br />
           <b>signature</b> ${props.attestation.signature.slice(0, 26)}…
@@ -208,7 +212,9 @@ export function VerificationPanel(props) {
       : ""}
     ${props.payer
       ? html`<div class="hashline">
-          <b>Money</b> every transfer above was paid by this wallet<br />
+          <b>Money</b> ${props.ok
+            ? "every transfer above was paid by this wallet"
+            : "not every payment above is confirmed as paid by this wallet"}<br />
           <b>paying wallet</b> ${props.payer}
           <span style="color:var(--ink-3)">the Passport's settlement wallet for this session</span>
         </div>`

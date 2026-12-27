@@ -12,7 +12,22 @@ const MARK = {
   pass: { glyph: "✓", cls: "rule-pass", word: "passed" },
   fail: { glyph: "✕", cls: "rule-fail", word: "failed" },
   info: { glyph: "○", cls: "rule-skip", word: "noted" },
-  warn: { glyph: "△", cls: "rule-skip", word: "passed, graphs fell back" },
+  warn: { glyph: "△", cls: "rule-skip", word: "recorded, graphs fell back" },
+  // Stored when the run happened. This page does not repeat it.
+  recorded: { glyph: "○", cls: "rule-skip", word: "recorded, not re-checked here" },
+  // Not a pass, and not evidence of a failure either.
+  unknown: { glyph: "?", cls: "rule-skip", word: "could not be checked" },
+};
+
+/** A part of the proof in the page's words. Anything unrecognised is not a pass. */
+const stateOf = (result) =>
+  result === "verified" || result === "confirmed" ? "pass" : result === "failed" || result === "mismatch" ? "fail" : "unknown";
+
+const OVERALL = {
+  verified: ["pass", "Every check below was made for this page and held"],
+  failed: ["fail", "This record is not verified: a check contradicts it"],
+  unverified: ["unknown", "This record is not verified: a check could not be made"],
+  no_payments: ["info", "There is no payment in this record to verify"],
 };
 
 function el(tag, className, text) {
@@ -49,38 +64,39 @@ function recordedRows(proof) {
   const rows = [];
   let n = 0;
   const log = proof.log ?? {};
+  const parts = proof.checks ?? {};
+  const [state, words] = OVERALL[proof.status] ?? ["unknown", "The proof did not say whether it is verified"];
+  rows.push(row(++n, state, words, Object.values(parts).map((part) => part.detail).join(". ")));
   rows.push(
     row(
       ++n,
-      log.verified ? "pass" : "fail",
+      stateOf(parts.log?.result),
       "The hash chain is intact",
       `${log.records ?? "?"} records, ${log.algorithm ?? "keccak-256"}, head ${short(log.head)}`,
     ),
   );
 
   const att = proof.attestation;
-  const key = proof.published_key;
-  const keyMatches = att && key && same(att.address, key.address);
   rows.push(
     row(
       ++n,
-      keyMatches ? "pass" : "fail",
-      "The head names the key the Passport publishes for this agent (the signature itself is checked at /verify)",
+      stateOf(parts.signature?.result),
+      "The key recorded for this agent signed this log head",
       att
-        ? `${att.did ?? "no DID"}, key ${short(att.key_id)}, address ${short(att.address)}${keyMatches ? " = published key" : " ≠ published key"}`
+        ? `${att.did ?? "no DID"}, key ${short(att.key_id)}, address ${short(att.address)}. ${parts.signature?.detail ?? ""}`
         : "no attestation in the proof",
     ),
   );
 
   const checks = Array.isArray(proof.chain_checks) ? proof.chain_checks : [];
   for (const check of checks) {
-    const ok = check.outcome === "confirmed" && check.found;
+    const paid = check.outcome === "confirmed" && !check.found ? "unknown" : stateOf(check.outcome);
     rows.push(
       row(
         ++n,
-        ok ? "pass" : "fail",
+        paid,
         `A payment to ${check.merchant ?? "a merchant"} is a real USDC transfer`,
-        `${check.outcome}, block ${check.block_number ?? "n/a"}, ${check.confirmations ?? "?"} confirmations`,
+        `${check.outcome}${check.note && paid !== "pass" ? ` (${check.note})` : ""}, block ${check.block_number ?? "n/a"}, ${check.confirmations ?? "?"} confirmations`,
         proof.chain?.explorer
           ? { text: short(check.tx_hash), href: `${proof.chain.explorer}/tx/${check.tx_hash}` }
           : undefined,
@@ -90,7 +106,7 @@ function recordedRows(proof) {
     rows.push(
       row(
         ++n,
-        same(sender, proof.payer_address) ? "pass" : "fail",
+        !sender || !proof.payer_address ? "unknown" : same(sender, proof.payer_address) ? "pass" : "fail",
         "It was paid by the session's wallet",
         `sender ${short(sender)}, session wallet ${short(proof.payer_address)}`,
       ),
@@ -119,7 +135,7 @@ function recordedRows(proof) {
       `$${proof.totals?.spent_usd ?? "?"} spent of $${proof.totals?.session_budget_usd ?? "?"}`,
     ),
   );
-  return { rows, passed: rows.filter((r) => r.classList.contains("rule-pass")).length };
+  return { rows, passed: rows.filter((r) => r.classList.contains("rule-pass")).length, unread: rows.filter((r) => r.classList.contains("rule-skip")).length };
 }
 
 function expansionRows(data) {
@@ -140,7 +156,7 @@ function expansionRows(data) {
     rows.push(
       row(
         ++n,
-        ok ? (anyFallback ? "warn" : "pass") : "fail",
+        ok ? (anyFallback ? "warn" : "recorded") : "fail",
         `${s.title}: ${s.meaning}`,
         detail,
         tx && s.chain?.explorer ? { text: short(tx), href: `${s.chain.explorer}/tx/${tx}` } : undefined,
@@ -237,10 +253,10 @@ async function load() {
   }
 
   if (proofResult.status === "fulfilled") {
-    const { rows, passed } = recordedRows(proofResult.value);
+    const { rows, passed, unread } = recordedRows(proofResult.value);
     checksBody.replaceChildren(...rows);
-    document.getElementById("checks-count").textContent = `${passed} of ${rows.length} passed`;
-    stamp.textContent = `Chain read at ${proofResult.value.checked_at ?? "n/a"}`;
+    document.getElementById("checks-count").textContent = `${passed} of ${rows.length} passed${unread ? `, ${unread} not confirmed` : ""}`;
+    stamp.textContent = `Edition 02 record: ${proofResult.value.status ?? "status unknown"}. Checked at ${proofResult.value.checked_at ?? "n/a"}`;
   } else {
     checksBody.replaceChildren(row(1, "fail", "The proof could not be read", String(proofResult.reason?.message ?? proofResult.reason)));
   }

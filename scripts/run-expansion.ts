@@ -844,6 +844,7 @@ async function runScenario(
 
       const builtProof = (await buildProof(receipts, {
         run_id: `expansion-${scenario.id}`,
+        records,
       })) as Record<string, unknown>;
       proof = builtProof;
       await writeJson(path.join(dir, "proof.json"), builtProof);
@@ -1022,6 +1023,14 @@ async function runScenario(
       `the run spent exactly $${scenario.price_usd}`,
       receipts?.totals.spent_usd === scenario.price_usd,
       receipts?.totals.spent_usd ?? "no receipts",
+    );
+  }
+
+  if (scenario.expects.paid) {
+    checks.add(
+      "the payment is the one that was approved",
+      purchase?.settlement?.status === "matched",
+      purchase?.settlement?.reason ?? "no comparison was recorded",
     );
   }
 

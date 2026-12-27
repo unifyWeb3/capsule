@@ -33,22 +33,30 @@ need("dist/mcp/server.js", "the compiled MCP server");
 need("dist/mcp/tools.js", "the compiled tool handlers");
 need("dist/mcp/version.js", "the module that reads the published version");
 need("dist/docs/receipts.json", "the recorded run's receipts, read by get_proof at run time");
+need("dist/docs/decision-log.json", "the log get_proof re-hashes at run time");
 need("dist/docs/menu.json", "the catalog snapshot, read by price_my_limit at run time");
 need("LICENSE", "the licence the manifest claims");
 
 // Every module the server reaches, compiled into the same tree.
 const MODULES = [
+  "src/approval.js",
+  "src/attest.js",
   "src/build-proof.js",
   "src/catalog-live.js",
   "src/chains.js",
+  "src/guard.js",
+  "src/lifecycle.js",
   "src/limit-api.js",
   "src/limit-cost.js",
   "src/log.js",
   "src/menu.js",
   "src/net.js",
   "src/normalize.js",
+  "src/offer-guard.js",
+  "src/offer.js",
   "src/paths.js",
   "src/proof.js",
+  "src/settlement.js",
   "src/units.js",
   "src/verify-log.js",
 ];
@@ -68,6 +76,7 @@ const allowed = new Set([
   path.join("dist", "mcp", "server.js"),
   path.join("dist", "mcp", "tools.js"),
   path.join("dist", "mcp", "version.js"),
+  path.join("dist", "docs", "decision-log.json"),
   path.join("dist", "docs", "receipts.json"),
   path.join("dist", "docs", "menu.json"),
 ]);

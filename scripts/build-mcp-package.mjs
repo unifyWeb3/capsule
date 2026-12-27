@@ -34,6 +34,9 @@ if (!fs.existsSync(receipts)) {
 fs.mkdirSync(path.join(DIST, "docs"), { recursive: true });
 fs.copyFileSync(receipts, path.join(DIST, "docs", "receipts.json"));
 
+// ...and re-hashes the decision log they were built from.
+fs.copyFileSync(path.join(ROOT, "docs", "decision-log.json"), path.join(DIST, "docs", "decision-log.json"));
+
 // `price_my_limit` prices a set of facts over the catalog snapshot, so the
 // snapshot travels with the package too. It is the same file the deployment
 // uses, so both answer with the same prices.

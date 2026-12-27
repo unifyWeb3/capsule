@@ -62,9 +62,10 @@
           The proof sheet, <span class="accent">check by check.</span>
         </h1>
         <p class="standfirst">
-          Each row is one check, with the value observed and the time it was made. The chain
-          rows are read from Base when this page loads. <strong>No money moves</strong>, and
-          nothing here needs a wallet.
+          Each row is one check, with the value observed. The Edition 02 rows are checked
+          again, against Base, when this page loads. The Expansion Round rows are the results
+          recorded when those runs happened. <strong>No money moves</strong>, and nothing here
+          needs a wallet.
         </p>
         <p class="proof-strip" id="sheet-stamp" aria-live="polite"></p>
       </header>
@@ -99,8 +100,8 @@
             <caption class="sr-only">Scope of the proof</caption>
             <thead><tr><th scope="col">Proves</th><th scope="col">Does not prove</th></tr></thead>
             <tbody><tr>
-              <td>The log's hash chain is intact. Each settled payment is a real USDC transfer from the session's wallet, of the recorded amount. A refusal left no payment behind. A graph call says whether it ran on the graph or fell back.</td>
-              <td>That a merchant's data is true. That a refusal was right. That the signature is valid: this page shows the key, and <a href="/verify">/verify</a> checks the signature. A refusal is the owner's signed account, not a transaction.</td>
+              <td>For the Edition 02 run, when its rows pass: the log's hash chain is intact and signed by the agent's recorded key, and each settled payment is a real USDC transfer from the session's wallet, of the recorded amount. A refusal left no payment behind. A graph call says whether it ran on the graph or fell back.</td>
+              <td>That a merchant's data is true. That a refusal was right. That Kite still publishes the agent's key: the signature is checked against the copy kept in the record. A row marked "could not be checked" proves nothing either way. A refusal is the owner's signed account, not a transaction.</td>
             </tr></tbody>
           </table>
         </div>

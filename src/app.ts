@@ -353,7 +353,7 @@ export function createApp(config: AppConfig = readConfig()) {
       });
     }
     return response.json(
-      await buildProof(receipts, { contrast: receipts.contrast ?? null }),
+      await buildProof(receipts, { contrast: receipts.contrast ?? null, records: LOG_RECORDS }),
     );
   });
 
@@ -625,6 +625,7 @@ export function createApp(config: AppConfig = readConfig()) {
     const proof = await buildProof(run, {
       run_id: id,
       contrast: id === "recorded" ? (receipts.contrast ?? null) : null,
+      records: id === "recorded" ? LOG_RECORDS : CONTRAST_LOG_RECORDS,
     });
     // Thirty seconds, and no more. The edge may hand this answer to a reader
     // for that long, which is why the answer carries the time it was made
