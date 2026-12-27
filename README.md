@@ -18,8 +18,8 @@ the spending limit.
 
 > **Status.** Verifying records, pricing limits and checking offers work today, free and without an
 > account. The purchase path is implemented and tested, but **Capsule cannot complete a new real
-> purchase at present**: no merchant tested so far both passes the current offer rule and can be
-> called by Capsule. See [Project status](#project-status).
+> purchase at present**: no merchant tested so far has both passed the current offer rule and been
+> callable by Capsule. See [Project status](#project-status).
 
 ## Contents
 
@@ -555,7 +555,8 @@ Written in November 2026 and kept as history, so parts are out of date:
 - Built for the SERV Hackathon, Edition 02 (Kite track), and extended for its Expansion Round on
   Graph Sharding. The Expansion Round submission is the
   [`submission`](https://github.com/unifyWeb3/capsule/tree/submission) tag; later work is on `main`.
-  [Announcement on X](https://x.com/oxunify/status/2121633772202602884).
+  [Announcement on X](https://x.com/oxunify/status/2121633772202602884) ·
+  [December update on X](https://x.com/oxunify/status/2137142499932344706).
 - Capsule's own work: the agent, the approval and settlement code, the log, the verifier, the
   calculator and Scout. Not ours: SERV, Kite Passport and its catalog, the x402 protocol, the Pieverse
   facilitator, CoinGecko, and the merchants in the runs (Agent402 Tools, Otto AI, and Google Trends
