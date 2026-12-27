@@ -1,200 +1,343 @@
 # Capsule
 
-**A spending record for AI agents. Chain-verified where the chain can prove it, honest about the rest.**
-
-Your agent asked for $0.05 of market data. Your cap was $0.002 a call, $0.0025 in
-total. The Passport refused it.
-Nobody knew what your limit had just cost you, because nothing else records what an agent
-was refused, at the real price, against the budget you signed with a passkey.
-
-Capsule records it. Every purchase, every refusal, and the price of each.
-SERV Reasoning decides what to buy. Your Kite Passport session holds the cap.
-The record keeps both halves. In the Expansion Round, Capsule makes the decision itself:
-three SERV graphs classify intent, offer and delivery, and deterministic code holds the money.
-
-| | |
-| --- | --- |
-| **Live app** | [capsule-phi-blond.vercel.app](https://capsule-phi-blond.vercel.app) |
-| **Demo video** | [90 seconds: what a spending limit cost](https://youtu.be/nT8bjhT7WYY) |
-| **Announcement** | [@oxunify on X](https://x.com/oxunify/status/2121633772202602884) |
-| **Price a limit** | `/cost` (what your caps cost, before you sign them) |
-| **Proof endpoint** | `/proof.json` (no account, no session) |
-| **Replay** | `/replay` (watch the run in 30 seconds, no money moves) |
-| **Repository** | `github.com/unifyWeb3/capsule` |
-| **Agent identity** | `did:kite:ind-akoladefatoki108:capsule-agent` |
-| **Settlement** | Base mainnet, USDC |
-
 [![gates](https://github.com/unifyWeb3/capsule/actions/workflows/gates.yml/badge.svg)](https://github.com/unifyWeb3/capsule/actions/workflows/gates.yml)
 
-Built for the **SERV Hackathon, Edition 02, Kite track**, and upgraded in place for the
-**Expansion Round (Graph Sharding)**.
+**Spend control and a verifiable spending record for AI agents.**
 
-## Expansion Round — Capsule decides before it pays
+Capsule sits between an agent and its money. It reads a merchant's offer before anything is paid,
+refuses what it cannot approve, and writes every purchase, refusal and halt to a hash-chained,
+signed log that anyone can check. [SERV Reasoning](https://docs.openserv.ai/serv-reasoning/introduction)
+judges meaning, code decides, and a [Kite Passport](https://docs.gokite.ai/passport) session holds
+the spending limit.
 
-The Edition 02 record showed what the Passport refused. The Expansion Round moves the
-decision upstream: three SERV graphs, one per moment in the life of a purchase, each with a
-narrow view and one classification job. Deterministic code sits between them and holds the
-money.
+**[Live app](https://capsule-phi-blond.vercel.app)** ·
+**[Verify a record](https://capsule-phi-blond.vercel.app/verify)** ·
+**[Proof sheet](https://capsule-phi-blond.vercel.app/proof)** ·
+**[Demo video (90 s)](https://youtu.be/nT8bjhT7WYY)** ·
+**[llms.txt](https://capsule-phi-blond.vercel.app/llms.txt)**
 
-| Stage | The graph sees | Code decides | Model |
-| --- | --- | --- | --- |
-| `intent` | the task and its required facts | the fact list, ids and posture are validated and fixed before anything is priced | GPT-6-Luna |
-| `offer` | one fact's acceptance criteria and one 402 offer | the 402 is parsed; amount, asset, network, `payTo` and timeout are checked; the semantic verdict is accepted only with a valid rule | Jev (console-observed decision step) |
-| `delivery` | the fact, the offer's promise and the paid body | the envelope is checked, the halt policy runs, and no further purchase can follow | Claude Sonnet 5.5 |
+> **Status.** Verifying records, pricing limits and checking offers work today, free and without an
+> account. The purchase path is implemented and tested, but **Capsule cannot complete a new real
+> purchase at present**: no merchant tested so far both passes the current offer rule and can be
+> called by Capsule. See [Project status](#project-status).
 
-A graph never sees the budget, another merchant, a signing key, or another stage's data. It
-classifies; code decides. If a graph id is missing or the call fails, the stage falls back to
-a direct SERV call with the same output contract and the trace records `fallback: true`, so a
-fallback run cannot pass itself off as a graph run. The spend runner refuses to start without
-the three ids unless fallback is explicitly allowed with `EXPANSION_ALLOW_FALLBACK=1`.
+## Contents
 
-### Judge the Expansion Round in 90 seconds
+- [Why Capsule](#why-capsule)
+- [Project status](#project-status)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Verify a spending record](#verify-a-spending-record)
+- [Price a limit before you sign it](#price-a-limit-before-you-sign-it)
+- [Use it from an agent](#use-it-from-an-agent)
+- [Interfaces](#interfaces)
+- [Recorded evidence](#recorded-evidence)
+- [Run the agent](#run-the-agent)
+- [Security boundaries](#security-boundaries)
+- [Limitations](#limitations)
+- [Repository structure](#repository-structure)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Disclosures](#disclosures)
+- [Licence](#licence)
 
-0. Open **`/proof`**: the proof sheet. Numbered checks with the value observed, the chain read at load time, each transaction linked, and an explicit row where a graph call ran on direct SERV.
-1. Open **`/lifecycle`**. Three cards, each read from its own receipts: ALLOW bought and
-   delivered, BLOCK refused before a signature, HALT paid and stopped. Each graph call says
-   whether it ran live or fell back, with its `gr_…` id and request id.
-2. Check the two settlements on Base:
-   [ALLOW `0xa293…3c59d`](https://basescan.org/tx/0xa293aedfde7bcce045c220cc6b857a59c94791c91790a11a7101d8523ec3c59d)
-   and [HALT `0xaef0…fc06`](https://basescan.org/tx/0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06).
-   BLOCK has no transaction, by design.
-3. Read the receipts: [ALLOW](docs/runs/expansion/allow/manifest.json),
-   [BLOCK](docs/runs/expansion/block/manifest.json), [HALT](docs/runs/expansion/halt/manifest.json).
-   Each lists every assertion, the graph request ids, the code rule, and the chain check.
-   The counts are **19/19**, **17/17** and **21/21**; nothing is skipped.
-4. Try to fool the code gate at `/lifecycle#try`: paste a 402, set the caps, and watch the
-   money rules answer without a graph or a payment.
+## Why Capsule
 
-**Every graph call in the three runs ran on the real graphs (8 of 8).** HALT's first recording
-(2026-12-13) fell back to direct SERV on a credit estimate; it was re-run on 2026-12-14 once the
-balance covered it. Two things are worth knowing about how the final runs were obtained, and both
-are in [`docs/EXPANSION.md` section 15](docs/EXPANSION.md): the live offer graph blocked some
-attempts before any payment (a blocked attempt costs only graph pennies and was retried; ALLOW took
-2 attempts, HALT 3), and the wording of each fact was chosen by measuring the live graphs without
-paying.
+An agent that can pay raises three questions a wallet history does not answer:
 
-### The gates are scored, and the first run is kept
+| Question | What is usually missing | What Capsule does |
+| --- | --- | --- |
+| Should this be bought at all? | A spending cap limits the amount. It does not know that an affordable offer cannot answer the question | Judges the offer against the fact the agent needs, before paying |
+| Did the seller deliver? | A settled payment says nothing about the goods | Judges the paid response, and stops the run if the promise was not kept |
+| What was refused, and what did the limit cost? | A refusal leaves no transaction, so nobody sees it | Records each refusal with its price, next to the payments |
 
-`npm run eval:gates` scores the code gates against labelled cases whose expected answers were
-written before the gates ran (`eval/gate-cases.ts`): the money rules, the delivery envelope, what
-a delivery verdict does to the run, and the offer's own text. It is free, deterministic and needs
-no graph. The first run found real defects (payee screening, an HTML or error-object body passing
-as delivered, a self-contradicting "delivered" verdict, honest offers wrongly blocked), and all
-were fixed; the first run is kept beside the latest in
-[`docs/evals/gates-initial.json`](docs/evals/gates-initial.json) and
-[`docs/evals/gates.json`](docs/evals/gates.json). The table, the cases a gate does not catch, and
-the live SERV Prompt Guard measurement are in
-[`docs/evals/SUMMARY.md`](docs/evals/SUMMARY.md), generated from those files, and shown on
-`/proof`.
+The result is one record per run. The chain confirms its payments, the agent's key signs it, and the
+refusals are stated as what they are: [the owner's signed account](#security-boundaries).
 
-The seller's own words are the one place a merchant can speak to a graph, so they are screened
-before any graph reads them: local patterns first (free; a hit blocks), then, if switched on,
-SERV Prompt Guard. Measured live it varied between identical calls and was not reliable enough to
-block on, so it defaults to **record** (`CAPSULE_PROMPT_GUARD=1`): its verdict goes into the
-receipt and blocks nothing. `CAPSULE_PROMPT_GUARD=block` makes a refusal block.
+## Project status
 
-### Create the three graphs
+Checked on 27 December 2026.
 
-1. Open [console.openserv.ai](https://console.openserv.ai) → **Graphs** → **New graph**.
-2. Paste the generation prompt for each stage from
-   [`docs/EXPANSION.md` §5](docs/EXPANSION.md#5-graph-contracts). Set the output schema to the
-   JSON Schema in that section, marked **Custom**, and pin the model named above.
-3. Publish the graph and copy its `gr_…` id. A regenerated graph gets a new id and the old one
-   returns 404, so update `.env` before recording.
-4. Put the ids in `.env` (see `.env.example`):
+| Capability | State | Notes |
+| --- | --- | --- |
+| Verify a published record: [`/verify`](https://capsule-phi-blond.vercel.app/verify), MCP | **Live** | Free. Answers `VERIFIED`, `INVALID` or `UNVERIFIABLE` |
+| Price a limit: [`/cost`](https://capsule-phi-blond.vercel.app/cost), `/api/limit-cost`, MCP | **Live** | Free. Reads the live Kite catalog |
+| Check a 402 offer against the money rules: [`/lifecycle#try`](https://capsule-phi-blond.vercel.app/lifecycle#try), `/api/gate-check` | **Live** | Free. No graph is called and no money moves |
+| Recorded runs with real USDC payments on Base | **Verified** | November and December 2026, re-read from the chain on request |
+| Approval, offer binding, settlement comparison, payment resolution | **Implemented, tested** | Added after the recorded runs. Tested against stand-ins; no real payment has gone through them yet |
+| A new end-to-end purchase | **Not available** | See below |
+| Paid verification, `POST /api/verify` | **Closed** | Answers 503 and quotes no price: a retry that reached another server could be charged twice |
 
-   ```bash
-   SERV_GRAPH_INTENT=gr_...
-   SERV_GRAPH_OFFER=gr_...
-   SERV_GRAPH_DELIVERY=gr_...
-   ```
+**Why a new purchase does not complete.** The Passport chooses between a merchant's payment options
+itself, so Capsule approves an offer only when every option is the same payment. That refuses
+merchants that list several networks, including the one that sold the December runs. In a sample of
+23 merchant hosts from Kite's catalog, the one offer that passed needs a request body, which Capsule
+does not send. The sample was not the whole catalog.
 
-The client validates every graph output against its contract and treats a miss as a failed
-stage, not as a verdict. (The validators are hand-written and tolerant of omitted optional
-fields; the point is that a malformed verdict cannot reach the gate.) If the graph and the
-fallback both fail, the stage fails closed: offer blocks, delivery halts.
+## Quick start
 
-### Run the three scenarios
+### Check the live record (nothing to install)
 
 ```bash
-npm run demo:probe        # read each live 402 and run the code gate on it; no graph, no payment
-npm run demo:check        # probe the live 402s and run the graph contracts; no payment
-npm run demo:expansion    # A, B and C, writing evidence
-npm run demo:allow        # A only
-npm run demo:block        # B only
-npm run demo:halt         # C only
+BASE=https://capsule-phi-blond.vercel.app
+curl "$BASE/verify?format=json&log=$BASE/decision-log.jsonl&attestation=$BASE/proof.json&payer=0x1724508463D67b77882375931A46A351C0B69905"
 ```
 
-| Scenario | What the run does | What it proves |
-| --- | --- | --- |
-| **A — ALLOW** | a $0.001 `agent402.tools` `/api/crypto-price` offer passes the money gate and the offer graph, settles, and the delivery graph confirms the body | a purchase Capsule decided to make and then verified |
-| **B — BLOCK** | an affordable $0.02 offer cannot answer 30-day realized volatility; the offer graph blocks it before a signature exists | a refusal Capsule made, not a cap mechanic |
-| **C — HALT** | a $0.001 `agent402.tools` `/api/crypto-price?coins=MKR&currency=usd` offer says it returns "turnover and size as bands"; the paid 200 carries MKR's price and 24h move but `turnoverBand: null`, so the delivery graph says not delivered and the run halts | a paid partial delivery stops the spending |
+The first field should read `"status":"VERIFIED"`: the hash chain is intact, a key Kite publishes for
+the agent signed it, and both payments are on Base from that wallet. Now the same kind of log with
+one price edited, which is `INVALID`:
 
-Evidence lands in `docs/runs/expansion/{allow,block,halt}/`: the decision log, receipts,
-`proof.json` with the chain re-read, and a manifest listing every assertion and graph run id.
-`demo:check` writes `docs/runs/expansion/check.json` and spends nothing.
+```bash
+curl "$BASE/verify?format=json&log=$BASE/examples/tampered-log.jsonl"
+```
 
-**Which merchants, and why.** Kite's Passport pays only hosts in its executable catalog, and
-Capsule's own merchant is not in it (`host_not_in_executable_catalog`), so a payment to it is
-refused before it starts. ALLOW and HALT therefore buy from catalog merchants by default. BLOCK
-never pays, so it keeps Capsule's own merchant and its recorded evidence. Set
-`EXPANSION_MERCHANTS=own` to put all three on Capsule's merchant (as the scenarios were first
-written, with the labelled `/v1/partial` fault injection for C), or `catalog` to put all three on
-catalog merchants.
+### Run it locally
 
-**What the HALT payment actually returned.** The merchant answered 200 and charged $0.001. The
-body carried MKR's price, age and 24h move, but `turnoverBand`, `sizeBand`, `turnoverPct`,
-`agreement` and `divergencePct` were all null. The delivery graph said `not_delivered`, the run
-halted, and the receipt says `capsule_halt`. The paid body's SHA-256 and its first 600 characters
-are on the delivery record, so the verdict can be checked against what was paid for. The 402 is
-probed and gated once; `kpass` performs its own handshake at signing, and a merchant that changes
-price or payee between the two is outside this round's scope.
+Node.js 20 or later. No API key, wallet or funds are needed for this.
 
-**How it paid.** The account allowance paid for these runs, under the gate's own per-call cap of
-$0.05; the manifest records whose cap it was. Since then a run needs a Passport session you
-approved, or `CAPSULE_ALLOW_ALLOWANCE=1`, and an offer with more than one way to pay is refused.
-That includes this merchant today: [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md). The
-runner fails before spending when a graph id is missing, the Passport wallet cannot cover the
-selected scenarios (about $0.002 for A and C), the wallet address cannot be read, or a live
-402's price, asset, network or `payTo` differs from the scenario. A rerun spends real USDC and
-needs `--fresh`.
+```bash
+git clone https://github.com/unifyWeb3/capsule.git && cd capsule
+npm install
+npm test                    # no keys and no money; two tests need DNS
+npm run verify              # checks the committed record against the live deployment and Kite's key directory
+cp .env.example .env        # then set PAY_TO to an address you control
+npm start                   # the site and API on http://localhost:8080
+```
+
+`npm start` refuses to run without `PAY_TO`, because the server also sells sample data over x402 and
+needs somewhere for payments to go.
 
 ## How it works
 
-1. **You set the cap.** A Kite Passport session, approved with your passkey: a limit per
-   call, a total budget, and an asset. The cap lives in Kite's backend, not in the agent's code.
-2. **The agent asks. The Passport decides.** SERV Reasoning proposes one purchase at a time.
-   The Passport checks every amount against the session and refuses in its own code.
-   The agent can try for the better answer. It cannot pay for it.
-3. **Capsule records and proves.** Every attempt is written to a hash-chained log, signed by
-   the agent's Kite-bound key. Every payment is re-read from the chain when the proof is made.
+```text
+ task and required facts
+        │
+        ▼
+ 1 INTENT    SERV graph turns each fact into acceptance criteria
+        │
+        ▼
+ 2 OFFER     code reads the merchant's 402 ──► money rules ──► SERV graph: does the offer cover the fact?
+        │                                         │ no                 │ no
+        │                                         └──── refused ◄──────┘      nothing is signed or paid
+        ▼ yes
+ 3 APPROVE   session read again, offer read again, every term must be unchanged ──► one-use approval, 60 s
+        │
+        ▼
+ 4 PAY       kpass ──► Kite Passport enforces the session's limits, reads the 402 itself and pays
+        │
+        ▼
+ 5 SETTLE    the transaction on Base is compared with the approval: payer, payee, asset, amount, network
+        │
+        ▼
+ 6 DELIVERY  SERV graph: did the paid response keep the promise? ──► no: the run halts
+        │
+        ▼
+ hash-chained log, signed by the agent's key ──► /proof, /verify
+```
 
-## Judge it in 60 seconds
+### Who does what
 
-0. Watch the **[90-second demo](https://youtu.be/nT8bjhT7WYY)**, or open the app and
-   read it yourself.
-1. Open **`/proof.json`**. It lists every attempt, then re-reads each transaction from the
-   chain and checks that the expected USDC transfer was paid by the session's wallet.
-   The response carries `all_payments_verified_on_chain`.
-2. Two purchases settled. Two were refused by the Passport, for two different reasons,
-   each with the price it walked away from.
-3. Read **what the limit cost**: **$0.051 of refused evidence against a $0.0025 budget.
-   20.4× the whole budget.**
-4. Open **`/evidence.json`**. This is the payment network's own ledger, checked against the
-   record: every payment that session made, with its transaction, and **no payment for
-   either refusal**. The two refusals are no longer only our account of themselves.
-5. Open **/cost** and price a limit of your own. The solver prices the facts an answer
-   needs against the caps you are thinking of signing, over the live Kite catalog, and
-   arrives at the number above for the run's own facts.
-6. Check the identity. The log head is signed with the agent's key, and the key is published
-   by Kite for the agent's DID:
+| Part | Role | What it cannot do |
+| --- | --- | --- |
+| **SERV graphs** (OpenServ) | Classify meaning, one narrow question per stage | See the budget, amounts, payee, keys or another stage's data. A verdict alone never pays |
+| **SERV chat completions** | Propose the next purchase and write the final answer; the labelled fallback for a graph | Name an endpoint outside the menu, or raise a limit |
+| **Capsule's code** | Money rules, approvals, halts, the log, all verification | Choose which of a merchant's payment options the Passport pays |
+| **Kite Passport** | Holds the wallet and enforces the session's per-call and total limits; publishes the agent's public key | Bind a payment to the terms Capsule approved |
+| **Base** | Settles in USDC, and is read again for every proof | Show that a refusal happened |
 
-   ```bash
-   curl -s https://passport.prod.gokite.ai/v1/agents/did:kite:ind-akoladefatoki108:capsule-agent/signingKeys
-   ```
+The three graphs and the models pinned when they were created
+([`docs/graphs.json`](docs/graphs.json)):
 
-7. Open **/replay** and watch the recorded run unfold, one decision at a time.
+| Stage | The graph sees | Code then checks | Model |
+| --- | --- | --- | --- |
+| `intent` | The task and its required facts | The fact list is fixed before anything is priced | GPT-6-Luna |
+| `offer` | One fact's criteria, and one offer's address, description, service name and tags | A yes counts only with a consistent, valid rule | Jev decision step |
+| `delivery` | The fact, the offer's description and the paid body | The response envelope and the halt policy | Claude Sonnet 5.5 |
+
+If a graph is missing or fails, the same question goes to SERV directly and the trace says
+`fallback: true`. If that fails too, the stage fails closed: an offer is blocked, a delivery halts.
+
+### Approval and offer binding
+
+`Kpass.pay` is the only code that asks for a payment, and it accepts only an approval issued in the
+same process. One is issued when all of these hold:
+
+- the offer passed the money rules, and the offer stage gave a consistent yes;
+- every way to pay the offer is the same payment. A differing option, a second payment protocol, or
+  an answer that varies by caller is refused as `offer_ambiguous`;
+- the Passport session is the one that was judged, still active, with ten minutes left and readable
+  limits that the price fits;
+- **a second read of the offer matches the judged one in every term**: amount, payee, asset, network,
+  scheme, x402 version, time limit, the signing terms in `extra`, and the promise itself.
+
+The approval stores the judged terms and their fingerprint, lasts 60 seconds and works once. The
+attempt is written to disk before the CLI starts. If its outcome is unknown, the same purchase stays
+refused until someone resolves it. Prevention and detection are separated, rule by rule, in
+[`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md).
+
+## Verify a spending record
+
+`GET /verify` checks any agent's published log, not only Capsule's. It stores nothing.
+
+```bash
+curl "https://capsule-phi-blond.vercel.app/verify?format=json&log=https://your.host/decision-log.jsonl&attestation=https://your.host/receipts.json&payer=0x..."
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `log` | **Required.** `https` URL of the log, one JSON object per line |
+| `attestation` | URL of the agent's signature, or of a JSON document with an `attestation` field |
+| `payer` | The wallet that should have paid |
+| `did` | The agent you expect. A signature by any other agent is `INVALID` |
+| `budget` | Total budget in dollars, to price what the limit cost |
+| `format=json` | JSON instead of the page |
+
+| `status` | Meaning | HTTP |
+| --- | --- | --- |
+| `VERIFIED` | Every check that applies was made, and held | 200 |
+| `INVALID` | Something in the record is contradicted | 422 |
+| `UNVERIFIABLE` | Nothing contradicts it, but it could not be fully checked | 422 |
+
+`status` is the worse of two separate answers:
+
+- **`decision`**: is this the record the agent made? The hash chain is intact, and an active key Kite
+  publishes for the agent signed it. Without a signature the best answer is `UNVERIFIABLE`.
+- **`settlement`**: did the money move as recorded? Each purchase is its own USDC transfer of the
+  right amount, from the paying wallet. A log with no payments is `NOT_APPLICABLE`, so a signed
+  refusal can still be `VERIFIED`.
+
+The agent's key is read from Kite's directory on every check. Nothing is cached: if the directory
+cannot be reached, the answer is `UNVERIFIABLE`.
+
+**`VERIFIED` does not mean** that a refusal happened, that nothing else was paid, that the merchant's
+data was true, or that the wallet belongs to the agent.
+
+Logs in other formats are read too, by the names other systems use for price, transaction, chain and
+endpoint. Their payments are checked, but with no hash chain they are `UNVERIFIABLE`
+([example](https://capsule-phi-blond.vercel.app/examples/foreign-log.jsonl)). To write a log Capsule
+can verify in full, see the [format and a writer you can copy](https://capsule-phi-blond.vercel.app/docs/format).
+
+At most 1,000 records and 50 payments are checked per log. Full semantics:
+[`docs/VERIFY-API.md`](docs/VERIFY-API.md).
+
+## Price a limit before you sign it
+
+A cap is a number you sign before you know what it rules out. The calculator takes the facts an
+answer needs and the caps you have in mind, and reports what they would leave uncovered:
+
+```bash
+curl "https://capsule-phi-blond.vercel.app/api/limit-cost?facts=current%20ETH%20price%20and%2024h%20change,search%20interest%20and%20trend%20over%20the%20last%20month&per_tx=0.002&total=0.0025"
+```
+
+The solver is exact and uses no model: it enumerates the subsets of your facts and takes the cheapest
+basket that fits. Its rules:
+
+- a cover is **demonstrated** (a recorded run used that endpoint for that fact) or **declared** (the
+  merchant's own catalog text claims it), and the answer says which;
+- a claim counts only if every meaningful word of the fact appears in the endpoint's text;
+- a fact nobody sells is named and left unpriced;
+- an endpoint that covers two facts is counted once.
+
+Your facts are priced over today's Kite catalog; the recorded run keeps the catalog of its own day.
+A test checks that the solver reproduces that run's cost.
+
+## Use it from an agent
+
+**MCP server** over stdio, no account or key. In your client's configuration:
+
+```json
+{
+  "mcpServers": {
+    "capsule": {
+      "command": "npx",
+      "args": ["-y", "github:unifyWeb3/capsule"]
+    }
+  }
+}
+```
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `verify_record` | `log_url`, `attestation_url?`, `payer?`, `did?`, `budget_usd?` | The same answer as `/verify`. Treat only `VERIFIED` as a yes |
+| `get_proof` | none | Capsule's own recorded run, re-read from the chain |
+| `price_my_limit` | `facts?`, `per_tx_usd?`, `total_usd?`, `catalog?` | What a set of caps costs. `catalog` is `live`, `snapshot` or `auto` |
+
+> **Use the GitHub source, not npm, for verification.** The published `@oxunify/capsule-mcp@0.1.3`
+> predates the rules above. It has no signature check and can answer `verified` for a record that is
+> `UNVERIFIABLE` here.
+
+**Over HTTP**, start from [`llms.txt`](https://capsule-phi-blond.vercel.app/llms.txt). Before trusting
+an agent that spends money, ask for its log, its signature and its paying wallet, call `/verify`, and
+read `summary` for the reason.
+
+## Interfaces
+
+Served by the [live app](https://capsule-phi-blond.vercel.app) and by `npm start`, except where noted.
+
+### JSON and data
+
+| Route | Returns |
+| --- | --- |
+| `GET /verify?log=…&format=json` | Verification of any published log. Limited to 30 calls a minute per caller, 6 per log |
+| `GET /api/limit-cost` | The limit calculator. With no parameters, the recorded run |
+| `POST /api/gate-check` | The money rules run on a 402 `document` you send, with optional `probed_url`, `per_tx_usd`, `total_usd`, `spent_usd` |
+| `GET /proof.json` | The recorded run, with each payment re-read from Base |
+| `GET /evidence.json` | The same run compared with the Passport's own ledger. From a clone only for now: the live deployment lacks the ledger file and answers `no_ledger_captured` |
+| `GET /expansion.json` | The three December scenarios, from their receipts |
+| `GET /runs.json`, `GET /runs/:id.json` | The November runs. `:id` is `recorded` or `contrast` |
+| `GET /graphs.json`, `GET /evals.json` | The SERV graphs, and the scored gate cases |
+| `GET /decision-log.jsonl` | The signed log |
+| `GET /catalog`, `GET /healthz` | What the sample merchant sells, and a health check |
+
+### Paid routes
+
+| Route | State |
+| --- | --- |
+| `POST /api/verify` | **Closed: 503.** No setting opens it on Vercel. What it needs first: [`docs/VERIFY-API.md`](docs/VERIFY-API.md#the-paid-route-is-closed) |
+| `GET /v1/snapshot`, `/v1/partial`, `/v1/history`, `/v1/deep`, `/v1/briefing` | Scout, the sample x402 merchant (USDC on Base). It answers 402, but Kite's Passport does not pay this host because it is not in Kite's catalog. `/v1/partial` is a labelled fault: it charges and deliberately returns empty fields |
+
+### Pages
+
+| Page | Shows |
+| --- | --- |
+| [`/`](https://capsule-phi-blond.vercel.app/) | The recorded run: every attempt, and what the limit cost |
+| [`/proof`](https://capsule-phi-blond.vercel.app/proof) | Numbered checks with the values observed when the page loads |
+| [`/lifecycle`](https://capsule-phi-blond.vercel.app/lifecycle) | The three December scenarios, and an offer gate you can try to fool |
+| [`/verify`](https://capsule-phi-blond.vercel.app/verify) | The verifier, step by step |
+| [`/cost`](https://capsule-phi-blond.vercel.app/cost) | The limit calculator |
+| [`/runs`](https://capsule-phi-blond.vercel.app/runs), [`/run?id=recorded`](https://capsule-phi-blond.vercel.app/run?id=recorded) | One task under two limits, side by side and alone |
+| [`/replay`](https://capsule-phi-blond.vercel.app/replay) | The recorded run, one decision at a time |
+| [`/docs/format`](https://capsule-phi-blond.vercel.app/docs/format), [`/docs/security-model`](https://capsule-phi-blond.vercel.app/docs/security-model) | The log format, and what Capsule does not prove |
+
+## Recorded evidence
+
+Two sets of runs made real payments on Base. Both happened **before** the current approval and offer
+rules, and the published logs and signatures are unchanged since those rules were added.
+
+### December 2026: Capsule decides
+
+Each scenario pinned one offer. Every graph call ran on the real graphs (8 of 8).
+
+| Scenario | What happened | Payment | Receipt |
+| --- | --- | --- | --- |
+| **ALLOW** | A price offer covered the fact, was paid for and delivered | [$0.001](https://basescan.org/tx/0xa293aedfde7bcce045c220cc6b857a59c94791c91790a11a7101d8523ec3c59d) | [manifest](docs/runs/expansion/allow/manifest.json) |
+| **BLOCK** | An affordable $0.02 offer could not answer 30-day volatility, so it was refused | none | [manifest](docs/runs/expansion/block/manifest.json) |
+| **HALT** | The merchant charged and answered 200, but the promised bands were null, so the run stopped | [$0.001](https://basescan.org/tx/0xaef026cb75d93b3ea156814dc67f9d56d2de1f2d5fa0b2857d2be5541b57fc06) | [manifest](docs/runs/expansion/halt/manifest.json) |
+
+All three logs are `VERIFIED` by `/verify`, given their signatures and the paying wallet. How the runs
+were obtained:
+
+- The Passport's account allowance paid, under a $0.05 cap in Capsule's code.
+- BLOCK used an offer from Scout, Capsule's own sample merchant. The seller in the other two is not ours.
+- HALT is a real failure, chosen on purpose: the merchant's response was bought once beforehand
+  ($0.001), and the scenario then asked for a fact it promised and lacked.
+- The facts were worded by measuring the live graphs first, and the offer graph blocked some earlier
+  attempts before any payment.
+
+More in [`docs/EXPANSION.md`](docs/EXPANSION.md#15-final-runs-and-what-it-took-to-get-them-2026-12-14)
+and the [attempt records](docs/runs/expansion/attempts/README.md).
+
+### November 2026: the Passport's limit decides
 
 <!-- BEGIN:GENERATED -->
 <!-- GENERATED BY `npm run readme` FROM docs/receipts.json. Do not edit by hand. -->
@@ -248,303 +391,181 @@ The refusals were not a broken agent. They were the limit, doing its job.
 The same two runs, side by side, at [/runs](https://capsule-phi-blond.vercel.app/runs).
 <!-- END:GENERATED -->
 
-## Price a limit before you sign it
+The recorded run is `VERIFIED` by `/verify`. The contrast run is `UNVERIFIABLE`. Session limits were
+added to both logs after the runs; the recorded run was then signed again and the contrast run was
+not, so its genuine signature does not cover those limits ([why](docs/VERIFY-COMPATIBILITY.md)).
 
-A cap is a number you sign with a passkey, and until now the only way to learn what it
-costs was to spend it. The recorded run spent it and kept the bill: **$0.051 of refused
-evidence against a $0.0025 budget, 20.4× the whole budget.**
+### What supports each claim
 
-**/cost prices that trade for any set of facts and any pair of caps**, over the live Kite
-service catalog, with the same solver:
-
-```bash
-curl "https://capsule-phi-blond.vercel.app/api/limit-cost?facts=current%20ETH%20price%20and%2024h%20change,search%20interest%20and%20trend%20over%20the%20last%20month&per_tx=0.002&total=0.0025"
-```
-
-Your facts are priced over the catalog as it stands today, read over plain HTTPS with no
-key, no account and no payment. The recorded run is priced over the catalog of the day it
-ran, because that is the catalog its prices belong to. The answer always says which
-catalog it used and when it was read.
-
-The solver is exact, not clever. It enumerates the subsets of your facts, costs the
-cheapest endpoint that covers each one, takes the basket that fits inside your caps, and
-reports what is left over. There is no model in the loop and no cut-off, so the same inputs
-always give the same answer. Four rules keep it honest:
-
-| Rule | What it means |
-| --- | --- |
-| **Demonstrated or declared** | A cover is either an endpoint the record already shows being chosen for that fact, with its price and transaction, or one whose own catalog text claims the fact. The answer says which. |
-| **A claim has to be complete** | Every meaningful word of the fact has to appear in the endpoint's own text. Strictness costs recall and buys a cover that is never claimed without something behind it. |
-| **Nobody sells it, nobody prices it** | A fact no merchant claims is named and left out of the total, rather than given a number that nothing backs. |
-| **A shared endpoint is counted once** | If one endpoint would have covered two facts, it is priced once, because that is what it would have cost. |
-
-The run's own facts are the regression test: the solver, given the catalog of that day and the
-record, arrives at **$0.051 and 20.4×**, the number the log measured. Two routes to the same
-number, one from the chain and one from the catalog, and a test that fails if they ever
-diverge. The live catalog in reach does not move it: a run's prices belong to its day.
-
-The same answer is available as the `price_my_limit` tool in the `@oxunify/capsule-mcp` package, so
-an agent can price its own limits before it asks for a session.
-
-## The four anchors
-
-The record is checkable without trusting this program.
-| Anchor | Who decides it | How a judge checks it |
+| Claim | Who can confirm it | How |
 | --- | --- | --- |
-| **The refusals** | The Kite Passport backend, not this code | `session_rule_exceeded` and `session_total_exceeded` are Kite's own error codes |
-| **The payments** | The chain | USDC transfers on Base, re-read from the chain at request time by `/proof.json` |
-| **The record itself** | The agent's identity | The log head is signed with the secp256k1 key the Passport binds to the agent's DID; the key is published by Kite |
-| **The payer** | The session's wallet | Every transfer in the record is checked on chain to have come from the wallet that funded the session |
+| The payments happened | Base | `/proof.json` re-reads each transfer, its amount and its payer |
+| The agent wrote the record | Kite, which publishes the agent's key | `npm run verify`, or `/verify` with `attestation` |
+| The refusals happened | Not provable from the chain. Kite's own ledger supports them | `/evidence.json` from a clone, or [`docs/passport-ledger.json`](docs/passport-ledger.json): a payment for every purchase, and none for either refusal |
 
-A fifth source sits beside the first, and it is not ours: the payment network's own ledger.
-`/evidence.json` checks the record against it, and finds every payment the session made,
-with its transaction, and none for the two refusals.
+## Run the agent
 
-`npm run verify` runs the whole check against the live deployment and exits zero only if
-all of them hold.
+Read this before running any `demo` command. `demo`, `demo:expansion`, `demo:allow` and `demo:halt`
+**can spend real USDC**, and running the agent rewrites the evidence files under `docs/`. As
+explained in [Project status](#project-status), a purchase is currently expected to be refused.
 
-## What the network's ledger says
+You need:
 
-The log is the owner's account of what its agent did. Kite Passport keeps its own account:
-every x402 payment with its transaction, and every spending session the owner approved with
-a passkey. A refusal leaves no payment behind, so that ledger corroborates a refusal by the
-absence of the thing a payment would have left, in a record this project did not write.
+1. An OpenServ key, as `SERV_API_KEY`. Even `demo:probe` checks for it.
+2. Three published SERV graphs, as `SERV_GRAPH_INTENT`, `SERV_GRAPH_OFFER` and `SERV_GRAPH_DELIVERY`.
+   Their prompts and schemas are in
+   [`docs/EXPANSION.md`](docs/EXPANSION.md#5-graph-contracts). A regenerated graph gets a new id.
+3. The `kpass` CLI, logged in, and a separate Passport session approved with your passkey
+   (`kpass session create --separate`, with a per-call and a total limit). Capsule does not use the
+   account allowance unless you set `CAPSULE_ALLOW_ALLOWANCE=1`.
 
-`/evidence.json` matches the two accounts mechanically, by session, address and amount.
-For the recorded run they agree on all **7** attempts: **2** refusals left no payment,
-**0** disagreements, and the session's totals agree at **$0.002**. The session was approved
-by a passkey. The control holds: the same **$0.05** endpoint was paid, with a transaction,
-under the larger cap.
-
-The capture keeps the account's own identifiers out, and the file says which ones it kept
-out. A judge can read the ledger the same way, with `kpass activity --output json`, or check
-the payments on Base.
-
-## Bring your own record
-
-Capsule verifies any agent's spending record, not just Capsule's.
-
-Publish your agent's decision log (a hash-chained JSONL file) anywhere that serves it over
-https. Hand the link to whoever needs to see it. Capsule fetches the log, reads every
-payment off the chain, and answers. The owner keeps their data. Nothing is stored here.
-
-```bash
-curl "https://capsule-phi-blond.vercel.app/verify?log=https://example.com/decision-log.jsonl&attestation=https://example.com/receipts.json&payer=0x...&format=json"
-```
-
-The answer is one of three, and only the first is an HTTP 200:
-
-| `status` | Meaning |
-| --- | --- |
-| `VERIFIED` | every check that applies was made, and held |
-| `INVALID` | something in the record is contradicted |
-| `UNVERIFIABLE` | nothing contradicts it, but it could not be fully checked |
-
-It is the worst of `decision` (the log and its signature) and `settlement` (the payments):
-
-| Check | What has to hold | What is missing makes it |
+| Command | Calls graphs | Can pay |
 | --- | --- | --- |
-| **The log** | Capsule's format, with an intact hash chain. This shows the file agrees with itself, not who wrote it | another format: `UNVERIFIABLE` |
-| **The signature** | an active key Kite publishes for the agent signed this exact log (`attestation=`) | no signature: `UNVERIFIABLE` |
-| **The payments** | each purchase is its own transfer on chain: right asset, amount, paying wallet and payee | no paying wallet (`payer=`), or an unreadable chain: `UNVERIFIABLE`. No payment in the log: `NOT_APPLICABLE`, and the decision alone decides |
+| `npm run demo:probe` | No | No. Reads each scenario's live offer and runs the money rules |
+| `npm run demo:check` | Yes | No |
+| `npm run demo:block` | Yes | No. The scenario is a refusal |
+| `npm run demo:allow`, `demo:halt`, `demo:expansion` | Yes | **Yes** |
+| `npm run demo` | Yes | **Yes.** The open-ended task, buying from the menu in `docs/menu.json` |
+| `npm run payments:resolve` | No | No. Lists payment attempts whose outcome is unknown, and closes them on evidence |
 
-`did=` adds the agent you expect; a signature by anyone else is `INVALID`. `VERIFIED` does not
-prove that a refusal happened, that nothing else was paid, that a merchant's data was true, or
-that the wallet belongs to the agent. Every case is in [`docs/VERIFY-API.md`](docs/VERIFY-API.md).
+Existing scenario evidence is replaced only with `-- --fresh`. If an outcome cannot be established,
+`payments:resolve` can close it as `settlement-unknown`, which refuses that purchase for good:
+[how to resolve one](docs/PAYMENT-APPROVAL.md#when-a-purchase-is-refused-as-unresolved).
 
-A signature made before the format had session limits (12 November 2026) covers a log's decisions
-but not its limits. Such a log is `UNVERIFIABLE`, and the answer says which half is
-signed. The contrast run is one: [`docs/VERIFY-COMPATIBILITY.md`](docs/VERIFY-COMPATIBILITY.md).
+## Security boundaries
 
-The reader tolerates other systems' formats. It looks for the price, the transaction hash,
-the chain, the endpoint and the error code under the names those systems use: `price_usd`,
-`amount_usd`, `cost.usd`; `tx_hash`, `tx`, `settlement.tx`; `network`, `settlement.network`;
-`service`, `provider`, `target.provider`. A field it cannot find is left empty, never guessed.
+| | What it covers |
+| --- | --- |
+| **Prevented before paying** | A purchase without an approval; an offer that is ambiguous, over a limit, or changed since it was judged; paying from an expired, replaced or unnamed session; repeating a purchase whose outcome is unknown |
+| **Detected after paying** | A payee, asset, amount, network or session that differs from the approval. The run halts and that seller is refused from then on. The money is not returned |
+| **Limited by Kite only** | The size of a wrong payment: the session's per-call limit is the one ceiling that holds before money moves. The tightest setup is a session capped at the price |
+| **Outside Capsule's control** | What the Passport is quoted when it reads the 402 itself; an agent that has its own access to `kpass`; whether a merchant's data is true |
 
-There is a worked example, written in a flat schema with no hash chain and different keys:
+Also in place:
 
-```
-https://capsule-phi-blond.vercel.app/examples/foreign-log.jsonl
-```
+- **Merchant text is treated as hostile.** Offer text is screened before a graph reads it, and a paid
+  response with instructions in it is quarantined whole. The patterns are English-only. SERV Prompt
+  Guard is optional (`CAPSULE_PROMPT_GUARD=1` records its verdict, `=block` enforces it) and was
+  inconsistent when measured ([results](docs/evals/SUMMARY.md)).
+- **The verifier fetches strangers' URLs.** It accepts `https` only, refuses non-public addresses,
+  connects to the address it checked, rechecks redirects, and caps size and time.
+- **Keys stay out of the repository.** `.env`, `.kite-passport/` and `.capsule/` are git-ignored.
 
-Its payments are confirmed exactly as ours are. Its hash chain is skipped, and the answer says so.
+Details: [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md) and the
+[security model](https://capsule-phi-blond.vercel.app/docs/security-model).
 
-The fetcher only fetches https, resolves the host once and **connects to the address it
-checked**, refuses any non-public address, re-checks every redirect hop, and caps the size
-and the time.
+## Limitations
 
-## Use it from an agent
+- **No new purchase completes today**, and the current approval path has not been exercised with a
+  real payment. See [Project status](#project-status).
+- **Capsule sends no request body**, so merchants that need one cannot be used.
+- **Refusals are not proven.** They are signed by the owner and supported by Kite's ledger. No
+  transaction attests them.
+- **An unusual signing term that is there from the first read is accepted.** Offer binding catches a
+  change; it does not know every valid value of `extra`.
+- **Open payment attempts are local files** in `.capsule/`. Another machine, or a deleted folder, does
+  not know about them.
+- **The verifier depends on others being up:** Kite's key directory, a Base RPC and the log's host.
+- **The recorded amounts are tiny**, from a small test wallet: $0.002 a call and $0.0025 in total for
+  the main run.
+- **Only Base with USDC has been used.** Settling on Kite's chain is configurable and untested.
+- **One agent, one task at a time.** There is no database, queue or shared storage.
+- The agent buys from a curated menu, not the whole catalog. The calculator prices the whole catalog.
 
-No wallet, no account. A URL is the credential.
+## Repository structure
 
-**MCP** (stdio), one command, straight from this repository:
+| Path | What is in it |
+| --- | --- |
+| `src/agent.ts` | The purchase loop. Start here to follow one purchase |
+| `src/offer.ts`, `src/offer-guard.ts`, `src/approval.ts` | Reading an offer, the money rules, screening its text, and issuing the one-use approval |
+| `src/kpass.ts`, `src/settlement.ts` | The only payment call, and comparing the payment with its approval |
+| `src/payment-ledger.ts`, `src/payment-resolution.ts` | Attempts written before paying, and closing uncertain ones |
+| `src/graphs.ts`, `src/serv.ts`, `src/delivery.ts`, `src/guard.ts` | SERV graphs and fallback, chat completions, delivery and halt rules, response screening |
+| `src/log.ts`, `src/attest.ts`, `src/key-directory.ts` | The hash chain, the signature, and Kite's published keys |
+| `src/verify-log.ts`, `src/normalize.ts`, `src/net.ts` | Verifying a stranger's log, reading other formats, and guarded fetching |
+| `src/proof.ts`, `src/build-proof.ts`, `src/ledger.ts` | Reading the chain, the proof payload, and Kite's ledger |
+| `src/limit-cost.ts`, `src/limit-api.ts`, `src/catalog-live.ts` | The limit calculator |
+| `src/lifecycle.ts`, `src/chains.ts`, `src/units.ts`, `src/menu.ts` | Shared types, chain facts, exact money arithmetic, and the endpoints the agent may buy from |
+| `src/app.ts`, `src/main.ts`, `src/seller.ts`, `src/idempotency.ts` | The web app, the local server, the sample merchant, and retry protection for the closed paid route |
+| `mcp/`, `packages/capsule-mcp/` | The MCP server, and its npm package |
+| `public/` | The site: plain HTML, CSS and JavaScript, with no build step |
+| `scripts/`, `eval/` | Everything behind `npm run`, and the labelled gate cases |
+| `test/` | Tests on Node's own runner, with stand-ins for the merchant, the chain, SERV and `kpass` |
+| `docs/` | [Documentation](#documentation), plus the recorded evidence: `receipts.json`, `decision-log.*`, `runs/` |
 
-```bash
-npx -y github:unifyWeb3/capsule
-```
+## Development
 
-It runs the TypeScript in this repository, so the code that answers is the code you can
-read. The same three tools are **published on npm** as `@oxunify/capsule-mcp` (0.1.3),
-verified from a clean directory against the registry: handshake, three tools, `$0.051`
-and `20.4x`. So `npx -y @oxunify/capsule-mcp` is the same server from the registry.
+| Command | What it does |
+| --- | --- |
+| `npm test` | The test suite. No keys, no money |
+| `npm run typecheck` | TypeScript, no output |
+| `npm run markup` | Checks the site's HTML escaping |
+| `npm run eval:gates` | Scores the code gates against labelled cases and rewrites `docs/evals/` |
+| `npm run verify` | Checks the committed record against the live deployment and Kite's key directory |
+| `npm run audit` | Loads every live page in Chromium at two widths. Needs `npx playwright-core install chromium` once |
+| `npm run mcp` | The MCP server from source |
+| `npm run claims`, `npm run readme` | Regenerate `docs/CLAIMS.md`, and the marked block in this file |
 
-Or, from a clone:
+CI (`.github/workflows/gates.yml`) runs the tests, types, markup and generated-file checks on every
+pull request, and the browser audit against the live site.
 
-```bash
-npm run mcp
-```
+**Conventions, for people and coding agents:**
 
-```json
-{
-  "mcpServers": {
-    "capsule-verifier": {
-      "command": "node",
-      "args": ["--import", "tsx", "/path/to/capsule/mcp/server.ts"]
-    }
-  }
-}
-```
+- Do not edit the block between the `GENERATED` markers in this file. CI fails if it drifts from
+  `docs/receipts.json`.
+- Treat `docs/runs/`, `docs/receipts.json`, `docs/decision-log.*` and `public/examples/` as evidence.
+  Do not reformat or repair them: hash chains and signatures depend on their contents, and some
+  examples are broken on purpose.
+- Do not run `demo` commands, `kpass`, or anything that signs without the owner's say-so.
+- A new field on `OfferTerms` has to be classified in `semanticTerms` (`src/offer.ts`) before it
+  compiles. That is deliberate.
 
-Three tools. `verify_record(log_url, attestation_url?, payer?, did?, budget_usd?)` returns the
-full published proof for any log. `get_proof()` returns this deployment's own recorded run, re-read from the chain at call
-time. `price_my_limit(facts?, per_tx_usd?, total_usd?, catalog?)` prices what a set of caps
-costs for a set of facts, says which cap forbade what, and takes `catalog: "live"` to price
-over today's Kite catalog.
+### Configuration
 
-**HTTP**, paid by the caller: `POST /api/verify` is **not open yet** and answers 503. It would
-charge $0.001 for a definitive answer, but a retry that reaches another server could be charged
-twice. `GET /verify` gives the same answer free. What is missing:
-[`docs/VERIFY-API.md`](docs/VERIFY-API.md).
+[`.env.example`](.env.example) documents the settings. These matter most:
 
-**Browser**: `/verify`, paste a log URL and watch the check happen step by step.
-
-## The asymmetry
-
-One thing in this project is still not proven.
-
-> **The payments are chain-verified. The refusals are corroborated by the payment network's
-> own ledger, but not attested by the agent.**
-
-A payment leaves a transaction, so anyone can re-read it. A refusal leaves nothing. It
-exists in the signed log, in the Passport's error code, and now in a second record this
-project did not write: the Passport's activity ledger holds every payment that session
-made and no payment for either refusal. That is much closer to proof than the owner's word
-was, and it is still not the same as an attestation transaction the agent signs for each
-refusal.
-
-Closing the rest of the gap means one attestation transaction per refusal, signed by the
-agent. It needs a wallet and a few cents of gas. It has not been done.
-
-## Capability → mechanism → code
-
-| Capability | Mechanism | Code |
+| Variable | Needed for | Notes |
 | --- | --- | --- |
-| The agent decides what to buy | SERV Reasoning, chat completions with a strict JSON schema | `src/serv.ts` |
-| The agent buys one fact at a time | A bounded loop: one fact, one proposal, one purchase | `src/agent.ts` |
-| Relevance is decided by code, not the model | The catalog says what each endpoint returns; the code shortlists | `src/menu.ts` |
-| Nothing is paid without an approval | The code refuses an offer it cannot approve within the owner's caps; the Passport enforces its own limits again. What this prevents and what it only detects: [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md) | `src/approval.ts`, `src/kpass.ts`, `src/settlement.ts` |
-| The spending limit is the user's | A Kite Passport session, approved with a passkey, enforced in Kite's backend | `kpass session create --separate` |
-| The refusal is the product | `session_rule_exceeded` and `session_total_exceeded` are read as state, not as errors | `src/kpass.ts`, `src/agent.ts` |
-| The record cannot be quietly edited | An append-only keccak-256 hash chain | `src/log.ts` |
-| The record belongs to an identity | The head is signed with the agent's runtime key, checked against Kite's published key set | `src/attest.ts` |
-| The proof is re-checked, not remembered | `/proof.json` reads each transaction and its transfer log at request time | `src/proof.ts` |
-| What a limit costs is solved, not asserted | Exact enumeration over fact subsets against the catalog, with the recorded run as the regression test | `src/limit-cost.ts` |
-| Your facts are priced at today's prices | The Kite service catalog is a public read; the calculator reads it live and says when | `src/catalog-live.ts` |
-| The refusals have a second, independent record | The Passport's own ledger is captured, redacted, and reconciled against the log | `src/ledger.ts` |
-| The numbers are not typed by hand | Every figure is generated from the receipts; `npm run readme` regenerates the tables above | `scripts/generate-readme.ts` |
+| `PAY_TO` | `npm start` | The address the sample merchant is paid to |
+| `SERV_API_KEY`, `SERV_GRAPH_*` | Running the agent | From [console.openserv.ai](https://console.openserv.ai) |
+| `KPASS_SESSION_ID` | Optional | The only Passport session Capsule may pay from |
+| `CAPSULE_ALLOW_ALLOWANCE` | Optional | `1` lets the account allowance pay. Kite would then allow its whole period in one payment |
+| `CAPSULE_PAYMENT_DIR` | Optional | Where payment attempts are kept. Runs that share a wallet should share it |
+| `BASE_RPC_URL` | Optional | Replaces the public Base RPC |
 
-## The pages
+## Documentation
 
-| Route | What it is |
+| Document | Read it for |
 | --- | --- |
-| `/` | The owner's record: every attempt, what the limit cost, the chain checks |
-| `/cost` | The limit calculator: what a set of caps costs for a set of facts |
-| `/runs` | The experiment: the same task under two limits, one variable changed |
-| `/runs/:id` | One run, with its payments re-read from the chain |
-| `/replay` | The recorded run, played back one decision at a time |
-| `/lifecycle` | The Expansion Round: three scenarios, the three graphs, and a free offer-gate you can try to fool |
-| `/verify` | The third-party path: paste a log URL and watch the check happen |
-| `/docs/security-model` | What Capsule does not prove, in our own words |
-| `/docs/format` | The log format, and a writer you can copy |
-| `/components` | The front-end library, rendered with its real props |
-| `/proof.json` | The same facts as JSON, no account |
-| `/evidence.json` | The payment network's ledger, checked against the record |
-| `/expansion.json` | The Expansion Round runs, summarised from their receipts (`npm run expansion:build`) |
-| `POST /api/gate-check` | The code rules of the offer gate on a pasted 402 document and a set of limits. Free; fetches nothing, calls no graph, moves no money |
-| `/api/limit-cost` | The limit calculator as JSON, no account |
-| `/decision-log.jsonl` | The published log itself |
-| `/examples/foreign-log.jsonl` | The same run in another format, as a worked example |
-
-## Run it yourself
-
-```bash
-git clone https://github.com/unifyWeb3/capsule.git && cd capsule
-npm install
-cp .env.example .env      # set PAY_TO to an address you control
-npm test                   # no network, no keys, no money
-npm run verify             # the checks against the live deployment
-npm run audit              # every page in a real browser, at two widths
-npm start                  # the merchant on :8080
-npm run mcp                # the verifier and the limit calculator as MCP tools
-```
-
-`npm run audit` loads every page in Chromium at 1440px and 390px and checks for console
-errors, failed requests, overflow, contrast below 4.5:1, and whether the page rendered the
-elements it is supposed to render. A page that catches its own exception and shows a tidy
-red box still reports no console error; the rendered-content check is the one that matters.
-
-## The engineering record
-
-| Document | What it is |
-| --- | --- |
-| [`docs/ENGINEERING-REVIEW.md`](docs/ENGINEERING-REVIEW.md) | Three passes as a senior engineer taking the codebase over |
-| [`docs/EXPANSION.md`](docs/EXPANSION.md) | The Graph Sharding upgrade: graph prompts, schemas, scenarios and evidence map |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The architecture and the minimal production version |
-| [`docs/OPTIMIZATION.md`](docs/OPTIMIZATION.md) | The measured performance pass |
+| [`docs/PAYMENT-APPROVAL.md`](docs/PAYMENT-APPROVAL.md) | What is prevented before a payment, what is only detected, and how to resolve an attempt |
+| [`docs/VERIFY-API.md`](docs/VERIFY-API.md) | Every verification outcome, HTTP status, and why the paid route is closed |
+| [`docs/VERIFY-COMPATIBILITY.md`](docs/VERIFY-COMPATIBILITY.md) | Older signatures, and the contrast run |
+| [`docs/EXPANSION.md`](docs/EXPANSION.md) | Graph prompts and schemas, rule ids, the scenarios and how the runs were obtained |
+| [`docs/evals/SUMMARY.md`](docs/evals/SUMMARY.md) | How the code gates score, including the cases they miss |
 | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | How the published record came to be |
+| [`docs/CLAIMS.md`](docs/CLAIMS.md) | The recorded run's figures, with their sources (generated) |
 
-The numbers above come from two places. The run table and the cost-of-limit section are
-**generated** by `npm run readme` from `docs/receipts.json`; the block is marked
-`<!-- BEGIN:GENERATED -->`. Every claim about the run, its source of truth and the command
-that checks it, is in [`docs/CLAIMS.md`](docs/CLAIMS.md), regenerated by `npm run claims`.
-The numbers in the prose are typed by hand and are not covered by that generator.
-
-## Honest limitations
-
-- The pilot's caps are tiny ($0.002 per call, $0.0025 in total). The scale is set by a small
-  test wallet, not by the design.
-- Our own service could not be paid. Its host is not on the Passport's allowlist, so the run
-  buys from third-party merchants and we earn nothing.
-- The refusals are corroborated by the payment network's ledger, not attested by the agent,
-  as above. The payments are not.
-- The settlement chain is Base, not Kite chain. Settling on Kite chain instead is a
-  configuration change, not a redesign, but it is untested here.
-- The agent's endpoint choices come from a curated menu, not the whole catalog. The
-  calculator prices over the whole catalog.
-- A cover in the calculator is either demonstrated (the record shows the endpoint being
-  chosen for that fact) or declared (the merchant's own catalog text claims it). A
-  declared cover is the merchant's claim, not a purchase, and the answer says which is
-  which. A cover the record already paid for keeps that price, which is a price from its
-  day, not today's.
-- One task, one agent, one session. No multi-agent orchestration, no retry policy, no
-  database, no queue.
-- The Expansion Round scenarios run live only with three graph ids, an active Kite session
-  and the updated merchant deployed. Until `docs/runs/expansion/` holds a manifest, this
-  README describes the mechanism, not a recorded run.
-- Scenario C's non-delivery is a labeled fault injection on our own merchant. The payment is
-  real; the empty body is deliberate. It demonstrates the halt path, not a real merchant
-  failing.
+Written in November 2026 and kept as history, so parts are out of date:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (design, including parts never built),
+[`docs/ENGINEERING-REVIEW.md`](docs/ENGINEERING-REVIEW.md) and
+[`docs/OPTIMIZATION.md`](docs/OPTIMIZATION.md).
 
 ## Disclosures
 
-- Built with [SERV Reasoning](https://docs.openserv.ai/serv-reasoning/introduction) and
-  [Kite Agent Passport](https://docs.gokite.ai/passport).
-- The agent, the decision log, the proof endpoint, the verifier and Scout are ours.
-  The x402 protocol, the Pieverse facilitator, the Kite service catalog, the catalog
-  merchants (Agent402 Tools, Otto AI, Google Trends via x402Atlas) and CoinGecko are not.
-- The private keys for Scout and the agent live outside this repository.
-- Prices are quoted in USDC and settle on the chain named in the x402 challenge.
+- Built for the SERV Hackathon, Edition 02 (Kite track), and extended for its Expansion Round on
+  Graph Sharding. The Expansion Round submission is the
+  [`submission`](https://github.com/unifyWeb3/capsule/tree/submission) tag; later work is on `main`.
+  [Announcement on X](https://x.com/oxunify/status/2121633772202602884).
+- Capsule's own work: the agent, the approval and settlement code, the log, the verifier, the
+  calculator and Scout. Not ours: SERV, Kite Passport and its catalog, the x402 protocol, the Pieverse
+  facilitator, CoinGecko, and the merchants in the runs (Agent402 Tools, Otto AI, and Google Trends
+  through x402Atlas).
+- The agent's identity is `did:kite:ind-akoladefatoki108:capsule-agent`. Kite publishes its key:
+
+  ```bash
+  curl https://passport.prod.gokite.ai/v1/agents/did:kite:ind-akoladefatoki108:capsule-agent/signingKeys
+  ```
 
 ## Licence
 
-MIT.
+[MIT](LICENSE).
