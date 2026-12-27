@@ -160,7 +160,12 @@ export class PaymentLedger {
     this.update(approval, state, { settlement });
   }
 
-  /** Whether a transaction has already been counted for another approval. */
+  /**
+   * Whether a transaction has already been counted for another approval.
+   *
+   * The approval inside an attempt is not searched. It repeats the merchant's own
+   * words, and a merchant that names a transaction there has not been paid by it.
+   */
   hasSeen(txHash: string, except: PaymentApproval): boolean {
     let names: string[];
     try {
@@ -171,7 +176,14 @@ export class PaymentLedger {
     return names.some((name) => {
       if (!name.endsWith(".json")) return false;
       const text = readFileSync(path.join(this.dir, name), "utf8");
-      return text.toLowerCase().includes(txHash.toLowerCase()) && !text.includes(except.id);
+      if (text.includes(except.id)) return false;
+      let counted = text;
+      try {
+        counted = JSON.stringify({ ...(JSON.parse(text) as object), approval: null });
+      } catch {
+        // Damaged: the whole text is searched.
+      }
+      return counted.toLowerCase().includes(txHash.toLowerCase());
     });
   }
 

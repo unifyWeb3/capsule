@@ -22,7 +22,7 @@ import { chainByName, DEFAULT_CHAIN_ID, type SettlementChain } from "./chains.js
 import { fromBaseUnits, toBaseUnits } from "./units.js";
 import { screenEvidenceText, type ShieldHit } from "./guard.js";
 import { OfferGuard, viewOf, type GuardRecord } from "./offer-guard.js";
-import { evaluateOfferCode, offerChanged, probeOffer, type OfferExpectations } from "./offer.js";
+import { evaluateOfferCode, probeOffer, type OfferExpectations } from "./offer.js";
 import {
   checkEnvelope,
   deliveryRule,
@@ -880,7 +880,6 @@ export class Agent {
   }): Promise<
     { ok: true; approval: PaymentApproval; terms: OfferTerms } | { ok: false; rule: string; reason: string }
   > {
-    const { judged } = input;
     // The session was read when the run began. It may have ended since, or been
     // spent by something else, and this is the last moment to notice.
     const session = await this.kpass.currentSession().catch(() => null);
@@ -917,11 +916,9 @@ export class Agent {
     if (!again.ok || !again.terms) {
       return { ok: false, rule: again.rule ?? "offer_unreadable", reason: `the second read before paying failed: ${again.reason}` };
     }
-    const changed = offerChanged(judged, again.terms);
-    if (changed) {
-      return { ok: false, rule: "offer_changed", reason: `the offer changed after it was judged: ${changed}` };
-    }
+    // Refuses if anything the money rules or the graph saw is different now.
     const issued = issueApproval({
+      judged: input.judged,
       terms: again.terms,
       method: input.method,
       fact: input.fact,

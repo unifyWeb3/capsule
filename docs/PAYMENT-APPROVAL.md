@@ -48,7 +48,13 @@ issued in the same process (`src/approval.ts`). An approval needs all of these:
 - a session read again at that moment: the same one, still active, with readable caps the price
   fits, and at least ten minutes left;
 - a known paying wallet, and a node on the right chain to check with;
-- a second read of the offer that still says the same thing.
+- a second read of the offer in which every term is the one that was judged: amount, payee, asset,
+  network, scheme, x402 version, time limit, everything in `extra`, and the promise itself
+  (address, description, service, tags, type of the goods).
+
+Nonces and ids elsewhere in the 402 may change. One inside `extra` may not: that is what gets
+signed, and Capsule cannot tell a harmless value there from one that matters. The approval keeps
+the judged terms, their fingerprint, and the hash of the document that was judged.
 
 It lasts 60 seconds and works once. The attempt is written to `.capsule/payments/` before the
 CLI starts (`src/payment-ledger.ts`). While an attempt's outcome is unknown, the same purchase is

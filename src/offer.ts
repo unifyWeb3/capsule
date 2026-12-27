@@ -605,16 +605,57 @@ export function evaluateOfferCode(
 }
 
 /**
- * What changed between two reads of the same offer, or null.
- *
- * The document's hash is not compared: a merchant may put a nonce in it. These
- * are the parts that were judged or that decide where money goes.
+ * The parts of an offer that are not terms: the document it was read from, and
+ * what is worked out from other parts. `accepts_count` is here because an offer
+ * is only read when all its options are the same payment.
  */
+type NotATerm = "header_hash" | "accepts_count" | "amount_usd" | "asset_symbol";
+
+/** What an offer says, without the document it said it in. */
+export type SemanticTerms = Omit<OfferTerms, NotATerm>;
+
+/**
+ * An offer reduced to its terms: what is paid, to whom, what is signed, for how
+ * long, and what is promised for it.
+ *
+ * A merchant may put a nonce or a request id in the document, and those are not
+ * here. `extra` is here whole: it is what the payment scheme signs with, and
+ * nothing in it can be called harmless without knowing the scheme. The type
+ * lists every field of `OfferTerms`, so a new one does not compile until
+ * somebody has decided which kind it is.
+ */
+export function semanticTerms(terms: OfferTerms): SemanticTerms {
+  const address = (value: string): string => (ADDRESS.test(value) ? value.toLowerCase() : value);
+  return structuredClone({
+    x402_version: terms.x402_version,
+    scheme: terms.scheme,
+    network: terms.network,
+    asset: address(terms.asset),
+    pay_to: address(terms.pay_to),
+    amount_atomic: terms.amount_atomic,
+    max_timeout_seconds: terms.max_timeout_seconds,
+    extra: terms.extra,
+    probed_url: terms.probed_url,
+    resource_url: terms.resource_url,
+    description: terms.description,
+    mime_type: terms.mime_type,
+    service_name: terms.service_name,
+    tags: terms.tags,
+  });
+}
+
+/** One hash for the terms, the same whatever order the merchant wrote them in. */
+export function termsFingerprint(terms: SemanticTerms): string {
+  return keccak256(toHex(stable(terms)));
+}
+
+/** Which terms differ between two reads of the same offer, or null. */
 export function offerChanged(judged: OfferTerms, now: OfferTerms): string | null {
-  const fields = [
-    "network", "asset", "pay_to", "amount_atomic", "scheme", "resource_url", "description", "service_name", "tags",
-  ] as const;
-  const changed = fields.filter((field) => String(judged[field]).toLowerCase() !== String(now[field]).toLowerCase());
+  const before = semanticTerms(judged);
+  const after = semanticTerms(now);
+  const changed = (Object.keys(before) as Array<keyof SemanticTerms>).filter(
+    (field) => stable(before[field]) !== stable(after[field]),
+  );
   return changed.length ? changed.join(", ") : null;
 }
 

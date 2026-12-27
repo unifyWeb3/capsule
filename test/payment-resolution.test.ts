@@ -30,6 +30,7 @@ function approve(url = URL_, now?: number): PaymentApproval {
   const parsed = parsePaymentRequired(paymentRequired({ url }), { probedUrl: url, headerHash: "0xhash", chain: BASE });
   if (!parsed.ok) throw new Error(parsed.reason);
   const issued = issueApproval({
+    judged: parsed.terms,
     terms: parsed.terms,
     method: "GET",
     fact: "ETH spot price",

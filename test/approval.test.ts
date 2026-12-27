@@ -24,6 +24,7 @@ function terms(patch: Partial<OfferTerms> = {}): OfferTerms {
 
 function request(patch: Partial<ApprovalRequest> = {}): ApprovalRequest {
   return {
+    judged: patch.terms ?? terms(),
     terms: terms(),
     method: "get",
     fact: "ETH spot price",

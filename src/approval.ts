@@ -16,7 +16,14 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import { capInBaseUnits } from "./units.js";
-import { evaluateOfferCode, type OfferExpectations } from "./offer.js";
+import {
+  evaluateOfferCode,
+  offerChanged,
+  semanticTerms,
+  termsFingerprint,
+  type OfferExpectations,
+  type SemanticTerms,
+} from "./offer.js";
 import type { GateRecord, OfferGateOutput, OfferTerms } from "./lifecycle.js";
 
 /** An approval is redeemed straight after it is issued. A minute is generous. */
@@ -62,6 +69,14 @@ export interface PaymentApproval {
     /** keccak-256 of the exact 402 document these terms were read from. */
     readonly offer_hash: string;
   };
+  /** The offer the money rules and the graph judged. `terms` was read later, and says the same. */
+  readonly offer: {
+    /** keccak-256 of the exact 402 document that was judged. */
+    readonly evaluated_hash: string;
+    /** keccak-256 of `terms` in canonical form. */
+    readonly fingerprint: string;
+    readonly terms: Readonly<SemanticTerms>;
+  };
   readonly session: Readonly<ApprovalSession>;
   /** Who allowed it, and on which rule. */
   readonly gate: { readonly actor: string; readonly rule: string };
@@ -97,7 +112,18 @@ export function allowsOffer(
   return { ok: true };
 }
 
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export interface ApprovalRequest {
+  /** The offer as the money rules and the graph judged it. */
+  judged: OfferTerms;
+  /** The offer as it reads now. */
   terms: OfferTerms;
   method: string;
   fact: string | null;
@@ -119,8 +145,8 @@ export interface ApprovalRequest {
  * Issues an approval, or says why not.
  *
  * It repeats the money rules on the terms it was given rather than trusting
- * that the caller ran them, so no caller can obtain an approval by skipping
- * a step.
+ * that the caller ran them, and it compares those terms with the judged ones
+ * itself, so no caller can obtain an approval by skipping a step.
  */
 export function issueApproval(
   request: ApprovalRequest,
@@ -135,6 +161,10 @@ export function issueApproval(
     (gate.actor !== "code+graph" && gate.actor !== "code+fallback")
   ) {
     return refuse("approval_gate_not_passed", "the offer gate did not allow this purchase");
+  }
+  const changed = offerChanged(request.judged, terms);
+  if (changed) {
+    return refuse("offer_changed", `the offer changed after it was judged: ${changed}`);
   }
   if (!request.fact) {
     return refuse("approval_no_fact", "no fact is waiting for this purchase");
@@ -168,6 +198,7 @@ export function issueApproval(
   }
 
   const passportCap = session.passport_max_amount_per_tx ?? null;
+  const judged = deepFreeze(semanticTerms(request.judged));
   const approval: PaymentApproval = {
     id: `ap_${randomUUID()}`,
     issued_at: new Date(now).toISOString(),
@@ -186,6 +217,11 @@ export function issueApproval(
       amount_atomic: terms.amount_atomic,
       amount_usd: terms.amount_usd,
       offer_hash: terms.header_hash,
+    }),
+    offer: Object.freeze({
+      evaluated_hash: request.judged.header_hash,
+      fingerprint: termsFingerprint(judged),
+      terms: judged,
     }),
     session: Object.freeze({
       id: session.session_id,
