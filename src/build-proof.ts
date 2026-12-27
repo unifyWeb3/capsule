@@ -10,8 +10,8 @@ import {
   verifyStep,
   type Receipts,
 } from "./proof.js";
-import { verifyAttestation, type Attestation } from "./attest.js";
-import { verifyLogChain, type PublishedRecord } from "./verify-log.js";
+import { checkLogSignature } from "./attest.js";
+import { decisionsHead, verifyLogChain, type PublishedRecord } from "./verify-log.js";
 
 type Check = Awaited<ReturnType<typeof verifyStep>>;
 
@@ -109,26 +109,25 @@ async function logPart(receipts: Receipts, records?: readonly unknown[]): Promis
   return { result: "verified", detail: `${log.length} records re-hashed, and the head matches` };
 }
 
-/** Whether the published key signed this log, and this version of it. */
-async function signaturePart(receipts: Receipts): Promise<PartCheck> {
+/**
+ * Whether the published key signed this log. The same rule `/verify` uses, so the
+ * two cannot disagree about one signature.
+ */
+async function signaturePart(receipts: Receipts, records?: readonly unknown[]): Promise<PartCheck> {
   const { attestation, published_key: key } = receipts;
   if (!attestation) return { result: "unavailable", detail: "the record carries no signature" };
-  if (!key?.address) {
-    return { result: "unavailable", detail: "the record carries no published key with an address to check the signature against" };
-  }
-  if (attestation.head !== receipts.log.head) {
-    return { result: "failed", detail: "the signature covers another version of the log, not this one" };
-  }
-  const checked = await verifyAttestation(attestation as Attestation, [key], {
+  const checked = await checkLogSignature({
+    attestation,
+    head: receipts.log.head,
+    decisionsHead: records?.length ? decisionsHead(records as PublishedRecord[]) : null,
     records: receipts.log.records,
     chain: receipts.chain.network,
-  });
-  return {
-    result: checked.ok ? "verified" : "failed",
     // The key is the copy kept in the receipts. Whether Kite still publishes it
-    // is a separate question, which `npm run verify` asks.
-    detail: checked.ok ? "the key recorded for this agent signed this log head" : checked.reason,
-  };
+    // is a separate question, which `npm run verify` and `/verify` ask.
+    keysFor: async () => (key ? [key] : []),
+  });
+  const result = { VERIFIED: "verified", INVALID: "failed", UNVERIFIABLE: "unavailable" } as const;
+  return { result: result[checked.status], detail: checked.detail };
 }
 
 export function overallStatus(parts: Record<string, PartCheck>): ProofStatus {
@@ -156,7 +155,7 @@ export async function buildProof(
   const [{ checks, allVerified }, log, signature] = await Promise.all([
     checkRecord(receipts),
     logPart(receipts, options.records),
-    signaturePart(receipts),
+    signaturePart(receipts, options.records),
   ]);
   const parts = { payments: paymentsPart(checks), log, signature };
   return {

@@ -118,13 +118,13 @@ test("proof status: a signature over another version of the log is a failure", a
   assert.equal(proof.status, "failed");
 });
 
-test("proof status: the recorded contrast run is not verified, because its real signature is for an older log", async () => {
+test("proof status: the recorded contrast run is not verified, because its real signature is older than its session limits", async () => {
   answer = "honest";
   const proof = await build((receipts = copy(original.contrast!)), { records: CONTRAST_RECORDS });
   assert.equal(proof.checks.log.result, "verified", "the log itself is intact");
-  assert.equal(proof.checks.signature.result, "failed");
-  assert.match(proof.checks.signature.detail, /another version of the log/);
-  assert.equal(proof.status, "failed");
+  assert.equal(proof.checks.signature.result, "unavailable");
+  assert.match(proof.checks.signature.detail, /signed every decision.*limits/);
+  assert.notEqual(proof.status, "verified");
 });
 
 test("proof status: money that went to someone other than the payee the offer named is a failure", async () => {

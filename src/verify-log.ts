@@ -272,7 +272,7 @@ function hashOf(record: PublishedRecord, seq: number, prev: string, withSession:
 }
 
 /** The head this log has when its session blocks are left out: what an older signature covers. */
-function decisionsHead(records: PublishedRecord[]): string {
+export function decisionsHead(records: readonly PublishedRecord[]): string {
   let prev = `0x${"0".repeat(64)}`;
   records.forEach((record, index) => {
     prev = hashOf(record, index, prev, false);
