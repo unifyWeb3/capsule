@@ -719,7 +719,7 @@ table.checks td.wrap { font-family: var(--sans); color: var(--ink-2); }
   color: var(--ink-2);
 }
 .state h3 { margin: 0 0 8px; font-size: 1.02rem; color: var(--ink); }
-.state p { margin: 0 0 6px; }
+.state p { margin: 0 0 6px; overflow-wrap: anywhere; }
 .state code { color: var(--ink); }
 .state-empty { border-style: solid; }
 .state-failed { border-color: var(--fault); border-left: 3px solid var(--fault); }

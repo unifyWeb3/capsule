@@ -329,16 +329,32 @@ https. Hand the link to whoever needs to see it. Capsule fetches the log, reads 
 payment off the chain, and answers. The owner keeps their data. Nothing is stored here.
 
 ```bash
-curl "https://capsule-phi-blond.vercel.app/verify?log=https://example.com/decision-log.jsonl&format=json"
+curl "https://capsule-phi-blond.vercel.app/verify?log=https://example.com/decision-log.jsonl&attestation=https://example.com/receipts.json&payer=0x...&format=json"
 ```
 
-Three independent checks:
+The answer is one of three, and only the first is an HTTP 200:
 
-| Check | Applies to | What it proves |
+| `status` | Meaning |
+| --- | --- |
+| `VERIFIED` | every check that applies was made, and held |
+| `INVALID` | something in the record is contradicted |
+| `UNVERIFIABLE` | nothing contradicts it, but it could not be fully checked |
+
+It is the worst of `decision` (the log and its signature) and `settlement` (the payments):
+
+| Check | What has to hold | What is missing makes it |
 | --- | --- | --- |
-| **The payments** | any log with a transaction hash | a transfer of the expected amount was paid on chain |
-| **The refusals** | any log with a priced refusal | what the agent was refused and what it would have cost; the owner's account, corroborated by the payment network's ledger where we hold it |
-| **The hash chain** | logs written in Capsule's format | no earlier decision was edited |
+| **The log** | Capsule's format, with an intact hash chain. This shows the file agrees with itself, not who wrote it | another format: `UNVERIFIABLE` |
+| **The signature** | an active key Kite publishes for the agent signed this exact log (`attestation=`) | no signature: `UNVERIFIABLE` |
+| **The payments** | each purchase is its own transfer on chain: right asset, amount, paying wallet and payee | no paying wallet (`payer=`), or an unreadable chain: `UNVERIFIABLE`. No payment in the log: `NOT_APPLICABLE`, and the decision alone decides |
+
+`did=` adds the agent you expect; a signature by anyone else is `INVALID`. `VERIFIED` does not
+prove that a refusal happened, that nothing else was paid, that a merchant's data was true, or
+that the wallet belongs to the agent. Every case is in [`docs/VERIFY-API.md`](docs/VERIFY-API.md).
+
+A signature made before the format had session limits (12 November 2026) covers a log's decisions
+but not its limits. Such a log is `UNVERIFIABLE`, and the answer says which half is
+signed. The contrast run is one: [`docs/VERIFY-COMPATIBILITY.md`](docs/VERIFY-COMPATIBILITY.md).
 
 The reader tolerates other systems' formats. It looks for the price, the transaction hash,
 the chain, the endpoint and the error code under the names those systems use: `price_usd`,
@@ -389,15 +405,16 @@ npm run mcp
 }
 ```
 
-Three tools. `verify_record(log_url, budget_usd?)` returns the full published proof for any
-log. `get_proof()` returns this deployment's own recorded run, re-read from the chain at call
+Three tools. `verify_record(log_url, attestation_url?, payer?, did?, budget_usd?)` returns the
+full published proof for any log. `get_proof()` returns this deployment's own recorded run, re-read from the chain at call
 time. `price_my_limit(facts?, per_tx_usd?, total_usd?, catalog?)` prices what a set of caps
 costs for a set of facts, says which cap forbade what, and takes `catalog: "live"` to price
 over today's Kite catalog.
 
-**HTTP**, paid by the caller: `POST /api/verify` with `{"log_url": "..."}`. $0.001 USDC per
-verification, x402 on Base. Non-2xx answers cancel settlement, so a buyer never pays for a
-log that cannot be verified.
+**HTTP**, paid by the caller: `POST /api/verify` is **not open yet** and answers 503. It would
+charge $0.001 for a definitive answer, but a retry that reaches another server could be charged
+twice. `GET /verify` gives the same answer free. What is missing:
+[`docs/VERIFY-API.md`](docs/VERIFY-API.md).
 
 **Browser**: `/verify`, paste a log URL and watch the check happen step by step.
 

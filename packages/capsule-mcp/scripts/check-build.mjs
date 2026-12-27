@@ -48,6 +48,7 @@ const MODULES = [
   "src/lifecycle.js",
   "src/limit-api.js",
   "src/limit-cost.js",
+  "src/key-directory.js",
   "src/log.js",
   "src/menu.js",
   "src/net.js",

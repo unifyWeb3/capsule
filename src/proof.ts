@@ -386,6 +386,23 @@ export class ChainReader {
   }
 
   /**
+   * Why "there is no such transaction" may mean nothing, or null when it counts.
+   *
+   * A node on another chain, or one that has not caught up, has never seen the
+   * transaction either.
+   */
+  async blindSpot(moment: number): Promise<string | null> {
+    const [id, latest] = await Promise.all([
+      rpc<string>(this.chain.rpcUrl, "eth_chainId", []),
+      rpc<{ timestamp?: string } | null>(this.chain.rpcUrl, "eth_getBlockByNumber", ["latest", false]),
+    ]);
+    const chainId = Number.parseInt(id, 16);
+    if (chainId !== this.chain.chainId) return `the node that was asked is on another chain (${chainId})`;
+    const reached = Number.parseInt(latest?.timestamp ?? "", 16) * 1000;
+    return reached > moment ? null : "the node that was asked has not reached the time of the payment";
+  }
+
+  /**
    * Starts the head read without waiting for it.
    *
    * Every check needs the head, and the head does not depend on the receipts,

@@ -143,22 +143,28 @@ await log.append({
 
           <h3>Getting it checked</h3>
           <p>
-            Publish the file anywhere that serves it over <code>https</code> and hand the
-            URL to whoever needs to see it:
+            Publish the file, and the agent's signature over its last hash, anywhere that
+            serves them over <code>https</code>. Hand the link to whoever needs to see it,
+            with the wallet that paid:
           </p>
-          <pre>https://capsule-phi-blond.vercel.app/verify?log=https://your.host/decision-log.jsonl</pre>
+          <pre>https://capsule-phi-blond.vercel.app/verify?log=https://your.host/decision-log.jsonl&amp;attestation=https://your.host/receipts.json&amp;payer=0x...</pre>
           <p>
             Or in JSON:
           </p>
-          <pre>curl "https://capsule-phi-blond.vercel.app/verify?log=https://your.host/decision-log.jsonl&amp;format=json"</pre>
+          <pre>curl "https://capsule-phi-blond.vercel.app/verify?log=https://your.host/decision-log.jsonl&amp;attestation=https://your.host/receipts.json&amp;payer=0x...&amp;format=json"</pre>
           <p>
-            Nothing is stored. Capsule fetches the file, checks it, reads the payments off
-            the chain, and answers.
+            Nothing is stored. The answer is <code>VERIFIED</code>, <code>INVALID</code> or
+            <code>UNVERIFIABLE</code>, and only the first is an HTTP 200. Without a signature,
+            or a paying wallet when something was paid, the best answer is
+            <code>UNVERIFIABLE</code>: anyone can write
+            an intact log about somebody else's payments.
           </p>
 
           <h3>If you do not write in this format</h3>
           <p>
-            <strong>Your payments are still verified.</strong> The reader is tolerant: it
+            <strong>Your payments are still read from the chain,</strong> but the answer is at
+            best <code>UNVERIFIABLE</code>: without a hash chain nothing shows whether the
+            file was edited. The reader is tolerant: it
             looks for the fields it needs under the names other systems use, one JSON
             object per line.
           </p>
@@ -180,7 +186,7 @@ await log.append({
           <p>
             <strong>There is a worked example.</strong> The same two payments and two
             refusals as our recorded run, written in a flat schema with no hash chain and
-            different key names, and verified exactly as ours are:
+            different key names:
           </p>
           <pre>https://capsule-phi-blond.vercel.app/examples/foreign-log.jsonl</pre>
           <pre>curl "https://capsule-phi-blond.vercel.app/verify?log=https://capsule-phi-blond.vercel.app/examples/foreign-log.jsonl&amp;format=json"</pre>

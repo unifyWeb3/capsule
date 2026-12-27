@@ -103,6 +103,9 @@ export async function fetchOurProof() {
   return proof;
 }
 
+/** What a reader may add to a log's address, and what `/verify` calls it. */
+export const VERIFY_PARAMS = ["attestation", "payer", "did", "budget"];
+
 /**
  * Somebody else's record.
  *
@@ -110,16 +113,18 @@ export async function fetchOurProof() {
  * stored here.
  *
  * @param {string} logUrl
+ * @param {Record<string, string>} [extra] any of VERIFY_PARAMS
  * @returns {Promise<Proof>}
  */
-export async function fetchPublishedProof(logUrl) {
+export async function fetchPublishedProof(logUrl, extra = {}) {
   // `format=json` because /verify without it is the interactive trace page.
-  const response = await fetch(
-    `/verify?log=${encodeURIComponent(logUrl)}&format=json`,
-    { headers: { accept: "application/json" } },
-  );
+  const query = new URLSearchParams({ log: logUrl, format: "json" });
+  for (const name of VERIFY_PARAMS) if (extra[name]) query.set(name, extra[name]);
+  const response = await fetch(`/verify?${query}`, { headers: { accept: "application/json" } });
   const proof = /** @type {Proof} */ (await response.json());
-  if (!response.ok) {
+  // INVALID and UNVERIFIABLE are not a 200, and they are still answers. Only a
+  // reply with no checks in it is a request that failed.
+  if (!response.ok && !proof.checks) {
     throw new ProofError(proof.message ?? "the log could not be verified");
   }
   return proof;

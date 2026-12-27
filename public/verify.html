@@ -63,9 +63,10 @@
           write it.
         </h1>
         <p class="standfirst">
-          Give the URL of an agent's published decision log. Capsule fetches it, checks its
-          hash chain, reads every payment off the chain, and shows you the check as it
-          happens. The owner keeps their data; nothing is stored here.
+          Give the URL of an agent's published decision log. Capsule checks its hash chain,
+          the agent's signature, and every payment on chain, and answers
+          <strong>verified</strong>, <strong>invalid</strong> or
+          <strong>could not be verified</strong>. Nothing is stored here.
         </p>
 
         <form class="field" id="form" novalidate>
@@ -81,15 +82,37 @@
             aria-describedby="hint"
             required
           />
+          <label class="sr-only" for="attestation">The URL of the signature, or of a document that holds it</label>
+          <input
+            id="attestation"
+            type="url"
+            name="attestation"
+            inputmode="url"
+            spellcheck="false"
+            placeholder="Signature: https://example.com/receipts.json"
+            aria-describedby="hint"
+          />
+          <label class="sr-only" for="payer">The wallet that paid</label>
+          <input
+            id="payer"
+            type="text"
+            name="payer"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Paying wallet: 0x…"
+            aria-describedby="hint"
+          />
           <button type="submit" id="go">Verify it</button>
           <p class="field-hint" id="hint">
-            Try our own log:
-            <a href="?log=https://capsule-phi-blond.vercel.app/decision-log.jsonl"
-              >capsule-phi-blond.vercel.app/decision-log.jsonl</a
+            Without a signature, or a paying wallet when something was paid, the best answer is
+            "could not be verified".
+            Try our own log
+            <a href="?log=https://capsule-phi-blond.vercel.app/decision-log.jsonl&amp;attestation=https://capsule-phi-blond.vercel.app/proof.json&amp;payer=0x1724508463D67b77882375931A46A351C0B69905"
+              >with both</a
             >, or a log written in someone else's format:
             <a href="?log=https://capsule-phi-blond.vercel.app/examples/foreign-log.jsonl"
               >the worked example</a
-            >. Or watch it catch a lie: the refusal log from the Expansion Round BLOCK run,
+            >, which can't be verified in full. Or watch it catch a lie: the refusal log from the Expansion Round BLOCK run,
             <a href="?log=https://capsule-phi-blond.vercel.app/examples/block-log.jsonl"
               >untouched</a
             >

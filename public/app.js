@@ -6,7 +6,7 @@
  * know the shape of a proof payload — `lib/compose.js` does — and it does not
  * build markup — `components/` does.
  */
-import { fetchEvidence, fetchOurProof, fetchPublishedProof, logUrlFromLocation } from "./lib/api.js";
+import { fetchEvidence, fetchOurProof, logUrlFromLocation } from "./lib/api.js";
 import {
   Callout,
   EvidencePanel,
@@ -105,21 +105,10 @@ function fail(message) {
 }
 
 async function main() {
-  const publishedLog = logUrlFromLocation();
-
-  if (publishedLog) {
-    document.title = "Capsule: verifying a published record";
-    document.querySelector("h1").innerHTML =
-      'A spending record, <span class="accent">checked</span> by someone who did not write it.';
-    document.querySelector(".standfirst").innerHTML =
-      "This log was published by somebody else. Capsule fetched it, checked its hash chain, " +
-      "and read every payment off the chain. The owner keeps their data; nothing is stored here.";
-    showSection("substitutions", false);
-    try {
-      renderAll(await fetchPublishedProof(publishedLog));
-    } catch (error) {
-      fail(error instanceof Error ? error.message : String(error));
-    }
+  // Somebody else's log has one page. This one used to show it too, under
+  // statements that are only true of our own record.
+  if (logUrlFromLocation()) {
+    window.location.replace(`/verify${window.location.search}`);
     return;
   }
 

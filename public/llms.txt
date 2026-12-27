@@ -15,10 +15,11 @@ Settlement: Base mainnet, USDC. Spending limits: Kite Passport.
 
 ## Verify a log
 
-- /verify?log=<url of a .jsonl log>: checks the hash chain, reads each payment off the chain, checks the signed head.
-- /examples/block-log.jsonl: an untouched refusal log. Verifies.
-- /examples/tampered-log.jsonl: the same log with one refused price edited. Fails at record 1.
-- /examples/foreign-log.jsonl: a log in another format.
+- /verify?log=<url of a .jsonl log>&attestation=<url of its signature>&payer=<paying wallet>&format=json: `status` is VERIFIED, INVALID or UNVERIFIABLE, and only VERIFIED is an HTTP 200. `decision` is about the record and its signature, `settlement` about the payments; a signed log with no payment in it can be VERIFIED. Without a signature, or with payments and no paying wallet, the best answer is UNVERIFIABLE.
+- POST /api/verify (paid): not open yet, answers 503 and charges nothing. Use /verify, which is free.
+- /examples/block-log.jsonl: an untouched refusal log. Its hash chain is intact; it is given here without a signature, so UNVERIFIABLE.
+- /examples/tampered-log.jsonl: the same log with one refused price edited. INVALID at record 1.
+- /examples/foreign-log.jsonl: a log in another format. Its payments are read; UNVERIFIABLE, because nothing shows whether it was edited.
 
 ## Agent tool
 
@@ -26,4 +27,4 @@ Settlement: Base mainnet, USDC. Spending limits: Kite Passport.
 
 ## Scope
 
-Verified means the hash chain is intact and the transfers match. It does not prove a merchant's data is true. A refusal is the owner's signed account, corroborated by the absence of a payment in the Passport ledger.
+VERIFIED means the hash chain is intact, an active key Kite publishes for the agent signed it, and every payment it records matches a transfer. It does not prove that a merchant's data is true or that nothing else was paid. A refusal is the owner's signed account, corroborated by the absence of a payment in the Passport ledger.

@@ -36,7 +36,7 @@ const server = new McpServer(
   {
     capabilities: { tools: {} },
     instructions:
-      "Use verify_record before paying, onboarding or trusting an agent that spends money: it re-reads the record's payments from the chain and says exactly which halves are proof and which are the owner's account. Use get_proof for Capsule's own recorded run. Use price_my_limit when an agent asks what its spending cap costs: it solves for the cheapest basket of catalog endpoints that covers the facts, names the cap that forbade each one, and prices what was forbidden.",
+      "Use verify_record before paying, onboarding or trusting an agent that spends money: it answers VERIFIED, INVALID or UNVERIFIABLE. Treat only VERIFIED as a yes, and read `summary` for the reason. Without attestation_url, or for a log with payments and no payer, the best answer is UNVERIFIABLE. Use get_proof for Capsule's own recorded run. Use price_my_limit when an agent asks what its spending cap costs: it solves for the cheapest basket of catalog endpoints that covers the facts, names the cap that forbade each one, and prices what was forbidden.",
   },
 );
 
@@ -45,7 +45,7 @@ server.registerTool(
   {
     title: "Verify a published spending record",
     description:
-      "Verify any agent's published spending record. Fetches the log over https with an SSRF-guarded, pinned-address fetch, checks its hash chain when it is in Capsule's format, re-reads every payment off the chain, and prices the refusals from the log. Returns a machine-readable proof: what was bought, what was refused, what the limit cost. The refusals are reported as the owner's account: a refusal leaves no transaction, and everything else checkable is checked.",
+      "Verify any agent's published spending record. Fetches the log over https with an SSRF-guarded, pinned-address fetch, then checks three things: its hash chain, the agent's signature against the keys Kite publishes, and every payment on chain. `decision` covers the first two, `settlement` the payments (NOT_APPLICABLE when the log records none), and `status` is the worst of them: VERIFIED (every check that applies was made and held), INVALID (something is contradicted) or UNVERIFIABLE (it could not be fully checked). VERIFIED does not prove that a refusal happened, that nothing else was paid, that a merchant's data was true, or that the wallet belongs to the agent.",
     inputSchema: {
       log_url: z
         .string()
@@ -59,11 +59,25 @@ server.registerTool(
         .describe(
           "Optional: the session's total budget in dollars, to price the cost of the limit. When omitted, the budget is read from the log.",
         ),
+      attestation_url: z
+        .string()
+        .optional()
+        .describe(
+          "The https URL of the agent's signature over the log, or of a JSON document with an `attestation` field, such as a receipts file. Without it the log cannot be VERIFIED.",
+        ),
+      payer: z
+        .string()
+        .optional()
+        .describe("The wallet that should have paid, 0x and 40 hex characters. Needed unless the log names it."),
+      did: z
+        .string()
+        .optional()
+        .describe("The agent you expect to have signed, e.g. did:kite:...:agent. A signature by anyone else is INVALID."),
     },
   },
-  async ({ log_url, budget_usd }) => {
+  async ({ log_url, budget_usd, attestation_url, payer, did }) => {
     try {
-      return asText(await verifyRecord({ log_url, budget_usd }));
+      return asText(await verifyRecord({ log_url, budget_usd, attestation_url, payer, did }));
     } catch (error) {
       return {
         content: [

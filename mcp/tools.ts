@@ -42,6 +42,9 @@ export async function getProof(): Promise<Record<string, unknown>> {
 export async function verifyRecord(input: {
   log_url: unknown;
   budget_usd?: unknown;
+  attestation_url?: unknown;
+  payer?: unknown;
+  did?: unknown;
 }): Promise<PublishedProof> {
   const logUrl = typeof input.log_url === "string" ? input.log_url.trim() : "";
   if (!logUrl) {
@@ -60,7 +63,18 @@ export async function verifyRecord(input: {
     }
     budgetUsd = parsed;
   }
-  return verifyPublishedLog(logUrl, { budgetUsd });
+  const text = (value: unknown): string | undefined =>
+    typeof value === "string" && value.trim() ? value.trim() : undefined;
+  const payer = text(input.payer);
+  if (payer && !/^0x[0-9a-fA-F]{40}$/.test(payer)) {
+    throw new Error("payer must be the paying wallet's address: 0x and 40 hex characters");
+  }
+  return verifyPublishedLog(logUrl, {
+    budgetUsd,
+    attestationUrl: text(input.attestation_url),
+    payer,
+    did: text(input.did),
+  });
 }
 
 /**

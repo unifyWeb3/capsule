@@ -24,7 +24,8 @@ import GATE_EVALS_INITIAL from "../docs/evals/gates-initial.json" with { type: "
 import GRAPH_INVENTORY from "../docs/graphs.json" with { type: "json" };
 import { GateInputError, checkOffer } from "./gate-check.js";
 import { UnsafeUrlError } from "./net.js";
-import { verifyPublishedLog } from "./verify-log.js";
+import { chargeOnce, closed, markCharged, paidVerificationIsOpen } from "./idempotency.js";
+import { verifyPublishedLog, type PublishedProof, type VerifyOptions } from "./verify-log.js";
 import { sellerRouter } from "./seller.js";
 import { readReceipts, type Receipts, type ReceiptStep } from "./proof.js";
 import { buildProof } from "./build-proof.js";
@@ -41,6 +42,28 @@ export interface AppConfig {
   chain: SettlementChain;
   payTo: string;
   facilitatorUrl: string;
+  /** Opens paid verification in tests. Otherwise `paidVerificationIsOpen` decides. */
+  paidVerify?: boolean;
+  /** Replaced in tests, which cannot publish a log on the public internet. */
+  verifyLog?: (
+    logUrl: string,
+    options: VerifyOptions & { attestationUrl?: string | null },
+  ) => Promise<PublishedProof>;
+}
+
+/** What a caller may add to a log URL, read the same way from a query and a body. */
+function readVerifyOptions(input: Record<string, unknown>): {
+  attestationUrl?: string;
+  payer?: string;
+  did?: string;
+} {
+  const text = (value: unknown): string | undefined =>
+    typeof value === "string" && value.trim() ? value.trim() : undefined;
+  const payer = text(input.payer);
+  if (payer && !/^0x[0-9a-fA-F]{40}$/.test(payer)) {
+    throw new LimitInputError("payer must be the paying wallet's address: 0x and 40 hex characters");
+  }
+  return { attestationUrl: text(input.attestation_url ?? input.attestation), payer, did: text(input.did) };
 }
 
 /**
@@ -140,25 +163,38 @@ async function respondWithVerification(
   response: Response,
   logUrl: string,
   budget: number | undefined,
+  options: ReturnType<typeof readVerifyOptions>,
+  verifyLog: NonNullable<AppConfig["verifyLog"]>,
+  paid = false,
 ) {
   if (verifyInFlight >= VERIFY_MAX_INFLIGHT) {
     return tooMany(response, 30);
   }
   verifyInFlight += 1;
   try {
-    const proof = await verifyPublishedLog(logUrl, { budgetUsd: budget });
+    const proof = await verifyLog(logUrl, { budgetUsd: budget, ...options });
     // A short-lived cache: the chain check for a mined transaction does not
     // change, and this endpoint makes network calls. Thirty seconds, and no
     // more — the same window the reader's own head is trusted for, and the
     // answer carries the time it was made. `stale-while-revalidate` is
     // deliberately absent, for the same reason.
-    response.set("Cache-Control", "public, max-age=30");
-    return response.json(proof);
+    // An answer that could not be completed is not kept: the next one may be.
+    response.set("Cache-Control", proof.status === "UNVERIFIABLE" ? "no-store" : "public, max-age=30");
+    // The free answer: a caller that only looks at the HTTP status must not
+    // read INVALID or UNVERIFIABLE as success.
+    //
+    // The paid one: the middleware charges for a 200 and nothing else, so here a
+    // 200 means that an answer was reached. No is an answer. If only yes were
+    // charged for, this verifier would earn by saying yes.
+    const definitive = proof.status === "VERIFIED" || (paid && proof.status === "INVALID");
+    if (paid && definitive) markCharged(response);
+    return response.status(definitive ? 200 : 422).json(proof);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const unsafe = error instanceof UnsafeUrlError;
     response.set("Cache-Control", "no-store");
     return response.status(unsafe ? 400 : 422).json({
+      status: "UNVERIFIABLE",
       error: unsafe ? "unsafe_url" : "cannot_verify",
       message,
     });
@@ -229,7 +265,7 @@ export function paidRoutes(config: AppConfig): RoutesConfig {
       maxTimeoutSeconds: 60,
     },
     description:
-      "Verify any agent's spending record: hash chain checked, every payment re-read from the chain. $0.001 per verification.",
+      "Verify any agent's spending record: hash chain, signature, and every payment re-read from the chain. $0.001 for a definitive answer, VERIFIED or INVALID. UNVERIFIABLE is not charged. Send an Idempotency-Key so a retry is not charged twice.",
     mimeType: "application/json",
     serviceName: "Capsule Verifier",
     tags: ["proof", "attestation", "agent-paid"],
@@ -294,6 +330,7 @@ export function largestPayment(
 }
 
 export function createApp(config: AppConfig = readConfig()) {
+  const verifyLog = config.verifyLog ?? verifyPublishedLog;
   const app = express();
   app.disable("x-powered-by");
   // Vercel terminates TLS in front of the function and forwards the original
@@ -330,6 +367,10 @@ export function createApp(config: AppConfig = readConfig()) {
       bundle: inventory,
     });
   });
+
+  // Closed until a retry can be recognised by every server. When it is open, a
+  // retry is recognised here, before it can be charged again.
+  app.post("/api/verify", (config.paidVerify ?? paidVerificationIsOpen()) ? chargeOnce : closed);
 
   // Everything under /v1 costs money. The middleware answers 402 until the
   // caller attaches a valid payment, then settles it on chain.
@@ -672,13 +713,16 @@ export function createApp(config: AppConfig = readConfig()) {
   });
 
   /**
-   * The verifier as an x402 merchant.
+   * The verifier as an x402 merchant. Not open: see `paidVerificationIsOpen`.
    *
    * No account, no API key: an agent with a funded Kite Passport session
-   * pays USDC per call, the price is the challenge's price (never a number
-   * this code picks at request time), and any answer short of 200 — a log
-   * we refuse to fetch, a log that cannot be read — has its settlement
-   * cancelled by the middleware, so the buyer keeps the money.
+   * pays USDC per call, and the price is the challenge's price (never a number
+   * this code picks at request time).
+   *
+   * VERIFIED and INVALID are answers, and are charged for. UNVERIFIABLE, a log
+   * that cannot be fetched and a request that makes no sense are not: they are
+   * short of a 200, so the middleware cancels the settlement and the buyer keeps
+   * the money. `chargeOnce` keeps a retry from paying twice.
    */
   app.post("/api/verify", async (request: Request, response: Response) => {
     const body = (request.body ?? {}) as Record<string, unknown>;
@@ -688,7 +732,7 @@ export function createApp(config: AppConfig = readConfig()) {
       return response.status(400).json({
         error: "missing_log_url",
         message:
-          'POST a JSON body: {"log_url": "https://host/decision-log.jsonl", "budget_usd"?: 0.0025}',
+          'POST a JSON body: {"log_url": "https://host/decision-log.jsonl", "attestation_url"?: "https://host/receipts.json", "payer"?: "0x...", "did"?: "did:kite:...", "budget_usd"?: 0.0025}',
       });
     }
     let budget: number | undefined;
@@ -703,7 +747,15 @@ export function createApp(config: AppConfig = readConfig()) {
       }
       budget = parsed;
     }
-    return respondWithVerification(response, logUrl, budget);
+    try {
+      return await respondWithVerification(response, logUrl, budget, readVerifyOptions(body), verifyLog, true);
+    } catch (error) {
+      response.set("Cache-Control", "no-store");
+      return response.status(400).json({
+        error: "invalid_request",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   });
 
   /**
@@ -765,7 +817,17 @@ export function createApp(config: AppConfig = readConfig()) {
       budget = parsed;
     }
 
-    return respondWithVerification(response, logUrl, budget);
+    let options: ReturnType<typeof readVerifyOptions>;
+    try {
+      options = readVerifyOptions(request.query as Record<string, unknown>);
+    } catch (error) {
+      response.set("Cache-Control", "no-store");
+      return response.status(400).json({
+        error: "invalid_request",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return respondWithVerification(response, logUrl, budget, options, verifyLog);
   });
 
   app.use(express.static(PUBLIC_DIR));

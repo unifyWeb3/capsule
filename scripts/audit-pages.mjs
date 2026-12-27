@@ -50,7 +50,12 @@ const PAGES = [
   ["04-verify-empty", "/verify"],
   [
     "05-verify-trace",
-    "/verify?log=" + encodeURIComponent(`${base}/decision-log.jsonl`),
+    "/verify?" +
+      new URLSearchParams({
+        log: `${base}/decision-log.jsonl`,
+        attestation: `${base}/proof.json`,
+        payer: "0x1724508463D67b77882375931A46A351C0B69905",
+      }),
   ],
   ["06-security-model", "/docs/security-model"],
   ["07-format", "/docs/format"],
@@ -64,6 +69,13 @@ const PAGES = [
   ["12-lifecycle", "/lifecycle"],
   ["13-proof", "/proof"],
 ];
+
+/**
+ * Pages whose answer is not a 200, on purpose: a log in another format cannot be
+ * verified in full, and says so with a 422. The browser reports that as a console
+ * error, which is only a finding on a page that does not expect it.
+ */
+const EXPECTS_422 = new Set(["08-verify-foreign"]);
 
 /** The counts that say a page rendered something rather than nothing. */
 const COUNTS = {
@@ -134,7 +146,9 @@ for (const [label, path] of PAGES) {
     const errors = [];
 
     page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text().slice(0, 120));
+      if (message.type() !== "error") return;
+      if (EXPECTS_422.has(label) && /status of 422/.test(message.text())) return;
+      errors.push(message.text().slice(0, 120));
     });
     page.on("pageerror", (error) => errors.push(String(error).slice(0, 120)));
     page.on("requestfailed", (request) => {
