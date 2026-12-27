@@ -114,7 +114,7 @@ const NOTHING_SENT = new Set([
   "slippage_exceeded", "unsupported_asset", "wallet_empty",
   // Capsule's own: the CLI was never started.
   "approval_missing", "approval_reused", "approval_expired",
-  "payment_unresolved", "seller_blocked", "payment_record_unwritable",
+  "payment_unresolved", "payment_settlement_unknown", "seller_blocked", "payment_record_unwritable",
 ]);
 
 /** Whether a failed payment certainly moved no money. */

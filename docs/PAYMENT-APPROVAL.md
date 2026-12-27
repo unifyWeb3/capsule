@@ -87,8 +87,26 @@ documented. Capsule compares the session in the reply, and another one is a mism
 
 ## When a purchase is refused as unresolved
 
-An earlier attempt at it may have been paid, and nobody has confirmed what became of it. It stays
-refused. Capsule never clears an attempt itself.
+```bash
+npm run payments:resolve                       # list what is open
+npm run payments:resolve -- <attempt-id> --outcome paid --tx 0x... --reason "..."
+npm run payments:resolve -- <attempt-id> --outcome unpaid --passport-result decision.json --reason "..."
+npm run payments:resolve -- <attempt-id> --outcome settlement-unknown --reason "..."
+```
+
+| Outcome | Evidence it needs | Recorded as | The same purchase afterwards |
+| --- | --- | --- | --- |
+| `paid` | A transaction from the paying wallet, made around the time of the attempt, compared with the approval | `confirmed_paid` or `confirmed_paid_differently` | Needs a new check and a new approval. If it was paid differently, the seller is refused |
+| `unpaid` | A scan of the chain that finds no unexplained transfer out of the wallet, **and** Kite's decision for this payment key | `confirmed_unpaid` | Needs a new check and a new approval |
+| `settlement-unknown` | None | `settlement_unknown`, not verified | **Refused for good** |
+
+`settlement-unknown` closes the paperwork, not the question. It cannot be changed later, even if
+evidence turns up.
+
+The command writes one record beside the attempt: the reason, the time, who closed it and the
+evidence. It never pays, retries, calls the Passport or deletes anything. An attempt can be closed
+once, and not in its first ten minutes. "The same purchase" means the same method and address,
+with the parameters in any order.
 
 ## What this does not stop
 
@@ -102,5 +120,7 @@ refused. Capsule never clears an attempt itself.
   on. Only the session's cap limits what it can cost the first time.
 - A way to pay that is announced somewhere Capsule does not look. It reads `payment-required`, the
   body's `accepts`, `WWW-Authenticate` and `Vary`.
+- The Passport result given with `--outcome unpaid` is a file from the operator. Its hash is kept,
+  but Capsule cannot tell whether Kite wrote it.
 - Deleting `.capsule/`, or running from another machine, forgets open attempts and refused
   sellers.

@@ -396,6 +396,69 @@ export class ChainReader {
     void this.head().catch(() => {});
   }
 
+  private async block(tag: string): Promise<{ number: number; at: number }> {
+    const found = await rpc<{ number?: string; timestamp?: string } | null>(this.chain.rpcUrl, "eth_getBlockByNumber", [tag, false]);
+    if (!found?.number || !found.timestamp) throw new Error(`block ${tag} could not be read`);
+    return { number: Number.parseInt(found.number, 16), at: Number.parseInt(found.timestamp, 16) * 1000 };
+  }
+
+  /** When a block was made, in milliseconds. */
+  async blockTime(number: number): Promise<number> {
+    return (await this.block(`0x${number.toString(16)}`)).at;
+  }
+
+  /** The first block made at or after a moment. */
+  private async firstBlockFrom(moment: number, head: { number: number; at: number }): Promise<number> {
+    if (head.at < moment) throw new Error("the chain has not reached that time yet");
+    // Step back from the head in doubling strides, then halve the gap.
+    let after = head.number;
+    let before = head.number;
+    for (let stride = 1024; before > 0; stride *= 2) {
+      before = Math.max(0, after - stride);
+      if ((await this.blockTime(before)) < moment) break;
+      after = before;
+    }
+    while (after - before > 1) {
+      const middle = Math.floor((after + before) / 2);
+      if ((await this.blockTime(middle)) < moment) before = middle;
+      else after = middle;
+    }
+    return after;
+  }
+
+  /**
+   * Every ERC-20 transfer out of a wallet between two moments, of any token.
+   *
+   * It throws rather than return part of the answer: "nothing found" is only
+   * useful when everything was looked at.
+   */
+  async transfersOut(
+    wallet: string,
+    fromMs: number,
+    toMs: number,
+  ): Promise<Array<{ tx_hash: string; asset: string; to: string; amount_atomic: string }>> {
+    const head = await this.block("latest");
+    const first = await this.firstBlockFrom(fromMs, head);
+    const last = await this.firstBlockFrom(toMs, head);
+    const logs = await rpc<unknown>(this.chain.rpcUrl, "eth_getLogs", [
+      {
+        fromBlock: `0x${first.toString(16)}`,
+        toBlock: `0x${last.toString(16)}`,
+        topics: [TRANSFER_TOPIC, `0x${wallet.slice(2).toLowerCase().padStart(64, "0")}`],
+      },
+    ]);
+    if (!Array.isArray(logs)) throw new Error("the node did not return a list of transfers");
+    return (logs as Array<{ transactionHash?: string; address?: string; topics?: string[]; data?: string }>).map((log) => {
+      if (!log.transactionHash) throw new Error("the node returned a transfer without its transaction");
+      return {
+        tx_hash: log.transactionHash,
+        asset: log.address ?? "",
+        to: `0x${(log.topics?.[2] ?? "").slice(-40)}`,
+        amount_atomic: /^0x[0-9a-fA-F]+$/.test(log.data ?? "") ? BigInt(log.data!).toString() : "0",
+      };
+    });
+  }
+
   /** Which chain the node itself says it is on. Never cached: it is asked once per payment. */
   async chainId(): Promise<number> {
     return Number.parseInt(await rpc<string>(this.chain.rpcUrl, "eth_chainId", []), 16);
